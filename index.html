@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>POUBXSHIRT — Originals, Custom & Estudio</title>
+  <title>POUBXSHIRT — Originals, Custom &amp; Estudio</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -55,7 +55,7 @@
           </span>
         </a>
 
-        <nav class="hidden md:flex items-center gap-7 text-[11px] font-mono uppercase tracking-[0.18em] text-muted">
+        <nav class="hidden md:flex items-center gap-7 text-[11px] font-mono uppercase tracking-[0.18em] text-muted" aria-label="Navegación principal">
           <a href="#inicio" class="hover:text-bone transition-colors">Inicio</a>
           <a href="#originals" onclick="setCatalogFilter('Originals')" class="hover:text-bone transition-colors">POUB Originals</a>
           <a href="#custom" onclick="setCatalogFilter('Custom')" class="hover:text-bone transition-colors">POUB Custom</a>
@@ -146,7 +146,7 @@
       ondragleave="handleHeroDragLeave(event, this)"
       ondrop="handleHeroDrop(event, this)"
     >
-      <img id="hero-bg-image" alt="Fondo portada POUBXSHIRT" class="hidden absolute inset-0 w-full h-full object-cover opacity-35" />
+      <img id="hero-bg-image" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Fondo portada POUBXSHIRT" class="hidden absolute inset-0 w-full h-full object-cover opacity-35" />
       <div class="absolute inset-0 bg-gradient-to-br from-obsidian via-obsidian/85 to-[#15151a]/75 pointer-events-none"></div>
       <div class="absolute inset-0 bg-[radial-gradient(circle_at_72%_48%,rgba(242,242,243,0.065),transparent_48%)] pointer-events-none"></div>
 
@@ -158,7 +158,7 @@
           Fondo blanco → Transparente: ON
         </button>
         <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-steel bg-surface/90 font-mono text-[10px] text-muted">
-          <span>Tamaño</span>
+          <label for="hero-logo-size-slider">Tamaño</label>
           <input type="range" id="hero-logo-size-slider" min="180" max="500" step="10" value="340" oninput="updateHeroLogoSize(this.value)" class="w-20 accent-bone cursor-pointer" />
           <span id="hero-logo-size-val" class="text-bone w-9 text-right">340px</span>
         </div>
@@ -202,7 +202,7 @@
 
         <div class="lg:col-span-5 flex items-center justify-center">
           <div id="hero-logo-container" class="flex items-center justify-center select-none transition-all duration-200" style="width: 340px; max-width: 100%;">
-            <img id="hero-logo-custom-img" alt="Logo oficial POUB" class="hidden w-full h-auto object-contain" />
+            <img id="hero-logo-custom-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Logo oficial POUB" class="hidden w-full h-auto object-contain" />
             <svg id="poub-logo-svg" viewBox="0 0 500 500" class="w-full h-auto text-bone drop-shadow-[0_0_40px_rgba(242,242,243,0.09)]" role="img" aria-label="Logo POUB">
               <defs>
                 <mask id="poub-hero-cutout-mask">
@@ -225,7 +225,7 @@
     </section>
 
     <!-- FILTROS CATÁLOGO -->
-    <section id="catalogo" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-2">
+    <section id="catalogo" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-2" aria-label="Filtros del catálogo">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-steel">
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" data-cat="Todos" onclick="setCatalogFilter('Todos')" class="cat-filter-btn px-4 py-2 rounded-lg font-mono text-xs uppercase tracking-wider border transition-all">TODO</button>
@@ -238,9 +238,9 @@
             <svg class="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
             </svg>
-            <input id="catalog-search" type="text" placeholder="Buscar nombre, SKU o etiqueta..." oninput="handleSearchInput(this.value)" class="w-full pl-9 pr-3 py-2 rounded-lg bg-surface border border-steel font-mono text-xs text-bone placeholder:text-muted/60 focus:outline-none focus:border-bone transition-colors" />
+            <input id="catalog-search" type="text" aria-label="Buscar prendas" placeholder="Buscar nombre, SKU o etiqueta..." oninput="handleSearchInput(this.value)" class="w-full pl-9 pr-3 py-2 rounded-lg bg-surface border border-steel font-mono text-xs text-bone placeholder:text-muted/60 focus:outline-none focus:border-bone transition-colors" />
           </div>
-          <select id="sort-filter" onchange="setSortFilter(this.value)" class="px-3 py-2 rounded-lg bg-surface border border-steel text-bone font-mono text-xs focus:outline-none focus:border-bone">
+          <select id="sort-filter" aria-label="Ordenar prendas" onchange="setSortFilter(this.value)" class="px-3 py-2 rounded-lg bg-surface border border-steel text-bone font-mono text-xs focus:outline-none focus:border-bone">
             <option value="order">Orden: Manual</option>
             <option value="price-asc">Precio: Menor a mayor</option>
             <option value="price-desc">Precio: Mayor a menor</option>
@@ -316,7 +316,7 @@
                 </div>
 
                 <div class="inline-flex items-center gap-2">
-                  <span class="font-mono text-[10px] text-muted uppercase">Corte:</span>
+                  <label for="studio-fit-select" class="font-mono text-[10px] text-muted uppercase">Corte:</label>
                   <select id="studio-fit-select" onchange="setStudioFit(this.value)" class="px-3 py-1.5 rounded-lg bg-obsidian border border-steel font-mono text-xs text-bone focus:outline-none focus:border-bone">
                     <option value="Oversize 240g">Oversize 240g</option>
                     <option value="Boxy Fit">Boxy Fit</option>
@@ -348,9 +348,6 @@
                   <defs>
                     <clipPath id="shirt-clip-front">
                       <path d="M 184 56 C 210 92 290 92 316 56 L 372 78 C 392 86 410 100 426 122 L 478 214 C 482 222 480 230 472 234 L 404 266 C 396 270 388 266 384 258 L 368 228 L 368 504 C 368 518 358 526 344 526 L 156 526 C 142 526 132 518 132 504 L 132 228 L 116 258 C 112 266 104 270 96 266 L 28 234 C 20 230 18 222 22 214 L 74 122 C 90 100 108 86 128 78 Z" />
-                    </clipPath>
-                    <clipPath id="shirt-clip-back">
-                      <path d="M 182 54 C 214 68 286 68 318 54 L 372 78 C 392 86 410 100 426 122 L 478 214 C 482 222 480 230 472 234 L 404 266 C 396 270 388 266 384 258 L 368 228 L 368 504 C 368 518 358 526 344 526 L 156 526 C 142 526 132 518 132 504 L 132 228 L 116 258 C 112 266 104 270 96 266 L 28 234 C 20 230 18 222 22 214 L 74 122 C 90 100 108 86 128 78 Z" />
                     </clipPath>
                     <linearGradient id="shirt-fold-grad" x1="0%" y1="0%" x2="100%" y2="0%">
                       <stop offset="0%" stop-color="#000000" stop-opacity="0.34" />
@@ -433,31 +430,31 @@
                 ondragleave="handleStudioDragLeave(event, this)"
                 ondrop="handleStudioDrop(event, this)"
               >
-                <div class="font-mono text-xs text-bone font-semibold uppercase tracking-wider">Arrastra tu imagen o haz clic</div>
-                <div class="font-mono text-[10px] text-muted mt-1">PNG, JPG, WEBP o SVG · Calidad original conservada</div>
+                <span class="block font-mono text-xs text-bone font-semibold uppercase tracking-wider">Arrastra tu imagen o haz clic</span>
+                <span class="block font-mono text-[10px] text-muted mt-1">PNG, JPG, WEBP o SVG · Calidad original conservada</span>
                 <input type="file" accept=".png,.jpg,.jpeg,.webp,.svg,image/*" multiple class="hidden" onchange="handleStudioImageUpload(event)" />
               </label>
 
               <div class="p-3.5 rounded-xl bg-surface border border-steel space-y-2.5">
-                <div class="font-mono text-[10px] uppercase tracking-wider text-muted">+ Agregar texto personalizado</div>
+                <label for="studio-text-input" class="block font-mono text-[10px] uppercase tracking-wider text-muted">+ Agregar texto personalizado</label>
                 <div class="flex gap-2">
                   <input id="studio-text-input" type="text" placeholder="Ej. POUB 2026" class="flex-1 px-3 py-2 rounded-lg bg-card border border-steel text-xs text-bone focus:outline-none focus:border-bone" />
                   <button type="button" onclick="addStudioTextLayer()" class="px-3.5 py-2 rounded-lg bg-bone text-obsidian font-mono text-xs font-bold uppercase hover:bg-white">Añadir</button>
                 </div>
                 <div class="grid grid-cols-3 gap-2">
-                  <select id="studio-text-font" class="px-2 py-1.5 rounded-lg bg-card border border-steel font-mono text-[10px] text-bone focus:outline-none">
+                  <select id="studio-text-font" aria-label="Fuente del texto" class="px-2 py-1.5 rounded-lg bg-card border border-steel font-mono text-[10px] text-bone focus:outline-none">
                     <option value="'Syne', sans-serif">Syne</option>
                     <option value="'Inter', sans-serif">Inter</option>
                     <option value="'JetBrains Mono', monospace">Mono</option>
                     <option value="'Cinzel', serif">Gótica</option>
                   </select>
-                  <select id="studio-text-size" class="px-2 py-1.5 rounded-lg bg-card border border-steel font-mono text-[10px] text-bone focus:outline-none">
+                  <select id="studio-text-size" aria-label="Tamaño del texto" class="px-2 py-1.5 rounded-lg bg-card border border-steel font-mono text-[10px] text-bone focus:outline-none">
                     <option value="20">Pequeño</option>
                     <option value="28" selected>Mediano</option>
                     <option value="38">Grande</option>
                   </select>
                   <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-card border border-steel">
-                    <span class="font-mono text-[9px] text-muted">Color</span>
+                    <label for="studio-text-color" class="font-mono text-[9px] text-muted">Color</label>
                     <input type="color" id="studio-text-color" value="#f2f2f3" class="w-5 h-5 bg-transparent border-0 cursor-pointer ml-auto" />
                   </div>
                 </div>
@@ -482,15 +479,24 @@
 
                 <div class="space-y-2.5 font-mono text-[11px]">
                   <div>
-                    <div class="flex justify-between text-muted mb-1"><span>Escala</span><span id="ctrl-scale-val" class="text-bone">55%</span></div>
+                    <div class="flex justify-between text-muted mb-1">
+                      <label for="ctrl-scale">Escala</label>
+                      <span id="ctrl-scale-val" class="text-bone">55%</span>
+                    </div>
                     <input type="range" id="ctrl-scale" min="10" max="160" value="55" oninput="updateSelectedLayerProp('scale', this.value)" class="w-full accent-bone cursor-pointer" />
                   </div>
                   <div>
-                    <div class="flex justify-between text-muted mb-1"><span>Rotación</span><span id="ctrl-rot-val" class="text-bone">0°</span></div>
+                    <div class="flex justify-between text-muted mb-1">
+                      <label for="ctrl-rot">Rotación</label>
+                      <span id="ctrl-rot-val" class="text-bone">0°</span>
+                    </div>
                     <input type="range" id="ctrl-rot" min="-180" max="180" value="0" oninput="updateSelectedLayerProp('rotation', this.value)" class="w-full accent-bone cursor-pointer" />
                   </div>
                   <div>
-                    <div class="flex justify-between text-muted mb-1"><span>Opacidad</span><span id="ctrl-opacity-val" class="text-bone">100%</span></div>
+                    <div class="flex justify-between text-muted mb-1">
+                      <label for="ctrl-opacity">Opacidad</label>
+                      <span id="ctrl-opacity-val" class="text-bone">100%</span>
+                    </div>
                     <input type="range" id="ctrl-opacity" min="20" max="100" value="100" oninput="updateSelectedLayerProp('opacity', this.value)" class="w-full accent-bone cursor-pointer" />
                   </div>
                 </div>
@@ -503,7 +509,7 @@
                 </div>
 
                 <div class="grid grid-cols-2 gap-2 pt-1">
-                  <select id="ctrl-blend" onchange="updateSelectedLayerProp('blendMode', this.value)" class="px-2.5 py-1.5 rounded-lg bg-card border border-steel font-mono text-[11px] text-bone focus:outline-none">
+                  <select id="ctrl-blend" aria-label="Modo de mezcla" onchange="updateSelectedLayerProp('blendMode', this.value)" class="px-2.5 py-1.5 rounded-lg bg-card border border-steel font-mono text-[11px] text-bone focus:outline-none">
                     <option value="normal">Mezcla: Normal</option>
                     <option value="screen">Mezcla: Screen</option>
                     <option value="multiply">Mezcla: Multiply</option>
@@ -524,16 +530,16 @@
                 Tip: al enviar, descargaremos tu vista previa PNG y abriremos WhatsApp con el resumen listo para que solo adjuntes la imagen.
               </p>
               <div>
-                <label class="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">Nombre *</label>
+                <label for="dsg-name" class="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">Nombre *</label>
                 <input type="text" id="dsg-name" required placeholder="Ej. Carlos Mendoza" class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-steel text-sm text-bone focus:outline-none focus:border-bone" />
               </div>
               <div>
-                <label class="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">WhatsApp o @Instagram *</label>
+                <label for="dsg-contact" class="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">WhatsApp o @Instagram *</label>
                 <input type="text" id="dsg-contact" required placeholder="Ej. 993 123 4567 o @usuario" class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-steel text-sm text-bone focus:outline-none focus:border-bone" />
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label class="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">Talla</label>
+                  <label for="dsg-size" class="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">Talla</label>
                   <select id="dsg-size" class="w-full px-3 py-2.5 rounded-lg bg-surface border border-steel font-mono text-sm text-bone focus:outline-none focus:border-bone">
                     <option value="S">S</option>
                     <option value="M">M</option>
@@ -543,12 +549,12 @@
                   </select>
                 </div>
                 <div>
-                  <label class="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">Cantidad</label>
+                  <label for="dsg-qty" class="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">Cantidad</label>
                   <input type="number" id="dsg-qty" min="1" max="50" value="1" class="w-full px-3 py-2.5 rounded-lg bg-surface border border-steel font-mono text-sm text-bone focus:outline-none focus:border-bone" />
                 </div>
               </div>
               <div>
-                <label class="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">Notas / Instrucciones</label>
+                <label for="dsg-notes" class="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">Notas / Instrucciones</label>
                 <textarea id="dsg-notes" rows="3" placeholder="Ej. Estampado grande en espalda, efecto desgastado..." class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-steel text-sm text-bone focus:outline-none focus:border-bone"></textarea>
               </div>
 
@@ -603,12 +609,12 @@
   </footer>
 
   <!-- MODAL: ADMIN LOGIN -->
-  <div id="admin-login-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+  <div id="admin-login-modal" role="dialog" aria-modal="true" aria-labelledby="admin-login-title" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
     <div class="modal-panel w-full max-w-md rounded-2xl bg-surface border border-steel shadow-2xl overflow-hidden">
       <div class="flex items-center justify-between px-6 py-4 border-b border-steel bg-obsidian/60">
         <div>
           <span class="font-mono text-[10px] text-muted uppercase tracking-[0.2em]">POUBXSHIRT // PRIVADO</span>
-          <h3 class="font-display font-bold text-lg uppercase text-bone">Acceso de Administrador</h3>
+          <h3 id="admin-login-title" class="font-display font-bold text-lg uppercase text-bone">Acceso de Administrador</h3>
         </div>
         <button type="button" onclick="closeAdminLoginModal()" aria-label="Cerrar" class="p-2 rounded-lg border border-steel hover:border-bone text-muted hover:text-bone">✕</button>
       </div>
@@ -646,25 +652,25 @@
   </div>
 
   <!-- MODAL: AGREGAR VARIOS CUADROS -->
-  <div id="bulk-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+  <div id="bulk-modal" role="dialog" aria-modal="true" aria-labelledby="bulk-modal-title" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
     <div class="modal-panel w-full max-w-md rounded-2xl bg-surface border border-steel shadow-2xl overflow-hidden">
       <div class="flex items-center justify-between px-6 py-4 border-b border-steel">
         <div>
           <span class="font-mono text-[10px] text-muted uppercase tracking-widest">GESTIÓN DE CUADROS</span>
-          <h3 class="font-display font-bold text-lg uppercase">Agregar varios cuadros</h3>
+          <h3 id="bulk-modal-title" class="font-display font-bold text-lg uppercase">Agregar varios cuadros</h3>
         </div>
         <button type="button" onclick="closeBulkModal()" aria-label="Cerrar" class="p-2 rounded-lg border border-steel hover:border-bone text-muted hover:text-bone">✕</button>
       </div>
       <div class="p-6 space-y-5">
         <div>
-          <label class="block font-mono text-[11px] uppercase text-muted mb-1.5">Sección destino</label>
+          <label for="bulk-category" class="block font-mono text-[11px] uppercase text-muted mb-1.5">Sección destino</label>
           <select id="bulk-category" class="w-full px-3 py-2.5 rounded-lg bg-card border border-steel font-mono text-sm text-bone focus:outline-none focus:border-bone">
             <option value="Originals">01 / POUB ORIGINALS</option>
             <option value="Custom">02 / POUB CUSTOM</option>
           </select>
         </div>
         <div>
-          <label class="block font-mono text-[11px] uppercase text-muted mb-1.5">Cantidad de cuadros (1 a 12)</label>
+          <label for="bulk-count" class="block font-mono text-[11px] uppercase text-muted mb-1.5">Cantidad de cuadros (1 a 12)</label>
           <input type="number" id="bulk-count" min="1" max="12" value="4" class="w-full px-3 py-2.5 rounded-lg bg-card border border-steel font-mono text-sm text-bone focus:outline-none focus:border-bone" />
           <div class="flex gap-2 mt-2.5 font-mono text-xs">
             <button type="button" onclick="document.getElementById('bulk-count').value=2" class="flex-1 py-1.5 rounded border border-steel bg-card hover:border-bone text-bone">+2</button>
@@ -682,7 +688,7 @@
   </div>
 
   <!-- MODAL: AGREGAR / EDITAR PRENDA -->
-  <div id="product-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+  <div id="product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
     <div class="modal-panel w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl bg-surface border border-steel shadow-2xl">
       <div class="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-surface/95 backdrop-blur border-b border-steel">
         <div>
@@ -701,7 +707,7 @@
               <button type="button" onclick="clearModalImage('front')" class="font-mono text-[11px] text-muted hover:text-red-400">Eliminar</button>
             </div>
             <div id="preview-front-box" class="aspect-[4/5] rounded-lg border border-steel overflow-hidden flex items-center justify-center" style="background-color:#18181c">
-              <img id="preview-front-img" class="hidden w-full h-full object-contain" alt="Vista previa frente" />
+              <img id="preview-front-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" class="hidden w-full h-full object-contain" alt="Vista previa frente" />
               <span id="preview-front-empty" class="font-mono text-[11px] text-muted/70 text-center px-4">Sin imagen frente</span>
             </div>
             <label class="block w-full text-center cursor-pointer py-2 px-3 rounded-lg bg-bone text-obsidian font-mono text-xs font-bold uppercase hover:bg-white">
@@ -709,7 +715,7 @@
               <input type="file" accept=".jpg,.jpeg,.png,.webp,image/*" class="hidden" onchange="handleModalFileChange(event, 'front')" />
             </label>
             <div class="flex gap-2">
-              <input type="text" id="input-front-url" placeholder="O pega URL..." class="flex-1 px-3 py-2 rounded-lg bg-surface border border-steel text-xs font-mono text-bone focus:outline-none focus:border-bone" />
+              <input type="text" id="input-front-url" aria-label="URL de imagen frente" placeholder="O pega URL..." class="flex-1 px-3 py-2 rounded-lg bg-surface border border-steel text-xs font-mono text-bone focus:outline-none focus:border-bone" />
               <button type="button" onclick="applyModalImageUrl('front')" class="px-3 py-2 rounded-lg border border-steel bg-surface hover:border-bone font-mono text-xs text-bone">Usar</button>
             </div>
           </div>
@@ -720,7 +726,7 @@
               <button type="button" onclick="clearModalImage('back')" class="font-mono text-[11px] text-muted hover:text-red-400">Eliminar</button>
             </div>
             <div id="preview-back-box" class="aspect-[4/5] rounded-lg border border-steel overflow-hidden flex items-center justify-center" style="background-color:#18181c">
-              <img id="preview-back-img" class="hidden w-full h-full object-contain" alt="Vista previa espalda" />
+              <img id="preview-back-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" class="hidden w-full h-full object-contain" alt="Vista previa espalda" />
               <span id="preview-back-empty" class="font-mono text-[11px] text-muted/70 text-center px-4">Sin imagen espalda</span>
             </div>
             <label class="block w-full text-center cursor-pointer py-2 px-3 rounded-lg border border-bone/50 bg-surface text-bone font-mono text-xs font-semibold uppercase hover:bg-obsidian">
@@ -728,7 +734,7 @@
               <input type="file" accept=".jpg,.jpeg,.png,.webp,image/*" class="hidden" onchange="handleModalFileChange(event, 'back')" />
             </label>
             <div class="flex gap-2">
-              <input type="text" id="input-back-url" placeholder="O pega URL..." class="flex-1 px-3 py-2 rounded-lg bg-surface border border-steel text-xs font-mono text-bone focus:outline-none focus:border-bone" />
+              <input type="text" id="input-back-url" aria-label="URL de imagen espalda" placeholder="O pega URL..." class="flex-1 px-3 py-2 rounded-lg bg-surface border border-steel text-xs font-mono text-bone focus:outline-none focus:border-bone" />
               <button type="button" onclick="applyModalImageUrl('back')" class="px-3 py-2 rounded-lg border border-steel bg-surface hover:border-bone font-mono text-xs text-bone">Usar</button>
             </div>
           </div>
@@ -736,14 +742,14 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-card border border-steel">
           <div>
-            <label class="block font-mono text-[11px] uppercase text-muted mb-2">Encuadre de Imagen</label>
+            <label for="prod-fit" class="block font-mono text-[11px] uppercase text-muted mb-2">Encuadre de Imagen</label>
             <select id="prod-fit" onchange="updateModalPreviewStyle()" class="w-full px-3 py-2.5 rounded-lg bg-surface border border-steel text-bone font-mono text-xs focus:outline-none focus:border-bone">
               <option value="contain">Ajustar completa (contain) — ideal PNG</option>
               <option value="cover">Llenar tarjeta (cover) — fotos editoriales</option>
             </select>
           </div>
           <div>
-            <label class="block font-mono text-[11px] uppercase text-muted mb-2">Fondo del contenedor</label>
+            <label for="prod-bg" class="block font-mono text-[11px] uppercase text-muted mb-2">Fondo del contenedor</label>
             <select id="prod-bg" onchange="updateModalPreviewStyle()" class="w-full px-3 py-2.5 rounded-lg bg-surface border border-steel text-bone font-mono text-xs focus:outline-none focus:border-bone">
               <option value="#18181c">Carbón (#18181c)</option>
               <option value="#08080a">Obsidiana (#08080a)</option>
@@ -755,26 +761,26 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div class="sm:col-span-2">
-            <label class="block font-mono text-[11px] uppercase text-muted mb-1.5">Nombre *</label>
+            <label for="prod-name" class="block font-mono text-[11px] uppercase text-muted mb-1.5">Nombre *</label>
             <input type="text" id="prod-name" required class="w-full px-3.5 py-2.5 rounded-lg bg-card border border-steel text-sm text-bone focus:outline-none focus:border-bone" />
           </div>
           <div>
-            <label class="block font-mono text-[11px] uppercase text-muted mb-1.5">SKU / Código *</label>
+            <label for="prod-code" class="block font-mono text-[11px] uppercase text-muted mb-1.5">SKU / Código *</label>
             <input type="text" id="prod-code" required placeholder="PO-005" class="w-full px-3.5 py-2.5 rounded-lg bg-card border border-steel font-mono text-sm text-bone focus:outline-none focus:border-bone" />
           </div>
           <div>
-            <label class="block font-mono text-[11px] uppercase text-muted mb-1.5">Colección / Sección *</label>
+            <label for="prod-category" class="block font-mono text-[11px] uppercase text-muted mb-1.5">Colección / Sección *</label>
             <select id="prod-category" class="w-full px-3.5 py-2.5 rounded-lg bg-card border border-steel text-sm text-bone focus:outline-none focus:border-bone">
               <option value="Originals">POUB ORIGINALS</option>
               <option value="Custom">POUB CUSTOM</option>
             </select>
           </div>
           <div>
-            <label class="block font-mono text-[11px] uppercase text-muted mb-1.5">Precio (MXN) *</label>
+            <label for="prod-price" class="block font-mono text-[11px] uppercase text-muted mb-1.5">Precio (MXN) *</label>
             <input type="number" id="prod-price" required min="0" step="1" class="w-full px-3.5 py-2.5 rounded-lg bg-card border border-steel font-mono text-sm text-bone focus:outline-none focus:border-bone" />
           </div>
           <div>
-            <label class="block font-mono text-[11px] uppercase text-muted mb-1.5">Etiqueta</label>
+            <label for="prod-badge" class="block font-mono text-[11px] uppercase text-muted mb-1.5">Etiqueta</label>
             <select id="prod-badge" class="w-full px-3.5 py-2.5 rounded-lg bg-card border border-steel font-mono text-sm text-bone focus:outline-none focus:border-bone">
               <option value="">Ninguna</option>
               <option value="DROP 01">DROP 01</option>
@@ -785,14 +791,14 @@
               <option value="AGOTADO">AGOTADO</option>
             </select>
           </div>
-          <div class="sm:col-span-3">
-            <label class="block font-mono text-[11px] uppercase text-muted mb-1.5">Descripción</label>
+          <div class="sm:col-span-2 lg:col-span-3">
+            <label for="prod-description" class="block font-mono text-[11px] uppercase text-muted mb-1.5">Descripción</label>
             <textarea id="prod-description" rows="2" class="w-full px-3.5 py-2.5 rounded-lg bg-card border border-steel text-sm text-bone focus:outline-none focus:border-bone"></textarea>
           </div>
         </div>
 
         <div>
-          <label class="block font-mono text-[11px] uppercase text-muted mb-2">Tallas disponibles</label>
+          <span class="block font-mono text-[11px] uppercase text-muted mb-2">Tallas disponibles</span>
           <div class="flex flex-wrap gap-2" id="modal-sizes-chips"></div>
         </div>
 
@@ -808,12 +814,12 @@
   </div>
 
   <!-- MODAL: BANDEJA LOCAL DE DISEÑOS -->
-  <div id="inbox-modal" class="hidden fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+  <div id="inbox-modal" role="dialog" aria-modal="true" aria-labelledby="inbox-modal-title" class="hidden fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
     <div class="modal-panel w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-surface border border-steel shadow-2xl">
       <div class="sticky top-0 flex items-center justify-between px-6 py-4 bg-surface/95 backdrop-blur border-b border-steel">
         <div>
           <span class="font-mono text-[10px] text-muted uppercase tracking-widest">HISTORIAL LOCAL (ESTE NAVEGADOR)</span>
-          <h3 class="font-display font-bold text-lg uppercase">Diseños enviados</h3>
+          <h3 id="inbox-modal-title" class="font-display font-bold text-lg uppercase">Diseños enviados</h3>
         </div>
         <button type="button" onclick="closeInboxModal()" aria-label="Cerrar" class="p-2 rounded-lg border border-steel hover:border-bone text-muted hover:text-bone">✕</button>
       </div>
@@ -822,26 +828,26 @@
   </div>
 
   <!-- MODAL: CONFIGURACIÓN -->
-  <div id="settings-modal" class="hidden fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+  <div id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" class="hidden fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
     <div class="modal-panel w-full max-w-md rounded-2xl bg-surface border border-steel shadow-2xl overflow-hidden">
       <div class="flex items-center justify-between px-6 py-4 border-b border-steel">
         <div>
           <span class="font-mono text-[10px] text-muted uppercase tracking-widest">POUBXSHIRT // AJUSTES</span>
-          <h3 class="font-display font-bold text-lg uppercase">Configuración</h3>
+          <h3 id="settings-modal-title" class="font-display font-bold text-lg uppercase">Configuración</h3>
         </div>
         <button type="button" onclick="closeSettingsModal()" aria-label="Cerrar" class="p-2 rounded-lg border border-steel hover:border-bone text-muted hover:text-bone">✕</button>
       </div>
       <form onsubmit="saveSettingsForm(event)" class="p-6 space-y-4">
         <div>
-          <label class="block font-mono text-[11px] uppercase text-muted mb-1">Nombre de la marca</label>
+          <label for="cfg-brand" class="block font-mono text-[11px] uppercase text-muted mb-1">Nombre de la marca</label>
           <input type="text" id="cfg-brand" class="w-full px-3 py-2.5 rounded-lg bg-card border border-steel font-mono text-sm text-bone focus:outline-none focus:border-bone" />
         </div>
         <div>
-          <label class="block font-mono text-[11px] uppercase text-muted mb-1">WhatsApp (código país + número, sin +)</label>
+          <label for="cfg-whatsapp" class="block font-mono text-[11px] uppercase text-muted mb-1">WhatsApp (código país + número, sin +)</label>
           <input type="text" id="cfg-whatsapp" placeholder="529931234567" class="w-full px-3 py-2.5 rounded-lg bg-card border border-steel font-mono text-sm text-bone focus:outline-none focus:border-bone" />
         </div>
         <div>
-          <label class="block font-mono text-[11px] uppercase text-muted mb-1">Usuario de Instagram (sin @)</label>
+          <label for="cfg-instagram" class="block font-mono text-[11px] uppercase text-muted mb-1">Usuario de Instagram (sin @)</label>
           <input type="text" id="cfg-instagram" placeholder="poubxshirt" class="w-full px-3 py-2.5 rounded-lg bg-card border border-steel font-mono text-sm text-bone focus:outline-none focus:border-bone" />
         </div>
         <div class="flex justify-end gap-2 pt-3 border-t border-steel">
