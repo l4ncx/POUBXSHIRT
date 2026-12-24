@@ -187,11 +187,11 @@
           </p>
 
           <div class="flex flex-wrap items-center gap-3">
-            <a href="#originals" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-bone text-obsidian font-mono text-xs sm:text-sm font-bold uppercase tracking-wider hover:bg-white transition-all">
+            <a href="#originals" onclick="setCatalogFilter('Originals')" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-bone text-obsidian font-mono text-xs sm:text-sm font-bold uppercase tracking-wider hover:bg-white transition-all">
               Ver Originals
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
             </a>
-            <a href="#custom" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg border border-steel bg-surface/85 hover:border-bone text-bone font-mono text-xs sm:text-sm uppercase tracking-wider transition-all">
+            <a href="#custom" onclick="setCatalogFilter('Custom')" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg border border-steel bg-surface/85 hover:border-bone text-bone font-mono text-xs sm:text-sm uppercase tracking-wider transition-all">
               POUB Custom
             </a>
             <a href="#crea-tu-diseno" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg border border-steel bg-surface/85 hover:border-bone text-bone font-mono text-xs sm:text-sm uppercase tracking-wider transition-all">
@@ -403,7 +403,7 @@
                 Subir imagen rápida
                 <input type="file" accept=".png,.jpg,.jpeg,.webp,.svg,image/*" multiple class="hidden" onchange="handleStudioImageUpload(event)" />
               </label>
-              <button type="button" onclick="downloadStudioPreview('side')" class="px-4 py-2.5 rounded-lg border border-steel bg-card hover:border-bone font-mono text-xs text-bone uppercase tracking-wider transition-colors">
+              <button type="button" onclick="downloadStudioPreview()" class="px-4 py-2.5 rounded-lg border border-steel bg-card hover:border-bone font-mono text-xs text-bone uppercase tracking-wider transition-colors">
                 Descargar vista previa PNG
               </button>
               <button type="button" onclick="clearStudioCurrentSide()" class="ml-auto px-3.5 py-2.5 rounded-lg border border-steel bg-surface hover:border-red-400/60 font-mono text-xs text-muted hover:text-red-300 uppercase tracking-wider transition-colors">
@@ -535,7 +535,7 @@
               </div>
               <div>
                 <label for="dsg-contact" class="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">WhatsApp o @Instagram *</label>
-                <input type="text" id="dsg-contact" required placeholder="Ej. 993 123 4567 o @usuario" class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-steel text-sm text-bone focus:outline-none focus:border-bone" />
+                <input type="text" id="dsg-contact" required placeholder="Ej. 993 218 3572 o @usuario" class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-steel text-sm text-bone focus:outline-none focus:border-bone" />
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <div>
@@ -587,13 +587,13 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-4 font-mono text-xs uppercase tracking-wider text-muted">
-          <a href="#originals" class="hover:text-bone transition-colors">POUB Originals</a>
+          <a href="#originals" onclick="setCatalogFilter('Originals')" class="hover:text-bone transition-colors">POUB Originals</a>
           <span class="text-steel">•</span>
-          <a href="#custom" class="hover:text-bone transition-colors">POUB Custom</a>
+          <a href="#custom" onclick="setCatalogFilter('Custom')" class="hover:text-bone transition-colors">POUB Custom</a>
           <span class="text-steel">•</span>
           <a href="#crea-tu-diseno" class="hover:text-bone transition-colors">Crea tu Diseño</a>
           <span class="text-steel">•</span>
-          <a id="footer-ig-link" href="https://instagram.com/poubxshirt" target="_blank" rel="noopener noreferrer" class="hover:text-bone transition-colors">@poubxshirt</a>
+          <a id="footer-ig-link" href="https://www.instagram.com/deadpeter22?dmpr=aWUxbzgwdnVvcHBj" target="_blank" rel="noopener noreferrer" class="hover:text-bone transition-colors">@deadpeter22</a>
         </div>
       </div>
       <div class="mt-8 pt-6 border-t border-steel/60 flex flex-col sm:flex-row items-center justify-between gap-3 font-mono text-[11px] text-muted/60">
@@ -844,11 +844,11 @@
         </div>
         <div>
           <label for="cfg-whatsapp" class="block font-mono text-[11px] uppercase text-muted mb-1">WhatsApp (código país + número, sin +)</label>
-          <input type="text" id="cfg-whatsapp" placeholder="529931234567" class="w-full px-3 py-2.5 rounded-lg bg-card border border-steel font-mono text-sm text-bone focus:outline-none focus:border-bone" />
+          <input type="text" id="cfg-whatsapp" placeholder="529932183572" class="w-full px-3 py-2.5 rounded-lg bg-card border border-steel font-mono text-sm text-bone focus:outline-none focus:border-bone" />
         </div>
         <div>
           <label for="cfg-instagram" class="block font-mono text-[11px] uppercase text-muted mb-1">Usuario de Instagram (sin @)</label>
-          <input type="text" id="cfg-instagram" placeholder="poubxshirt" class="w-full px-3 py-2.5 rounded-lg bg-card border border-steel font-mono text-sm text-bone focus:outline-none focus:border-bone" />
+          <input type="text" id="cfg-instagram" placeholder="deadpeter22" class="w-full px-3 py-2.5 rounded-lg bg-card border border-steel font-mono text-sm text-bone focus:outline-none focus:border-bone" />
         </div>
         <div class="flex justify-end gap-2 pt-3 border-t border-steel">
           <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-lg border border-steel text-muted hover:text-bone font-mono text-xs uppercase">Cancelar</button>
