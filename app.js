@@ -1,0 +1,1180 @@
+/* =========================================================
+   POUBXSHIRT — Lógica principal (Catálogo + Estudio + Admin)
+   ========================================================= */
+
+const STORAGE_KEY = 'poubxshirt_state_v1';
+const ADMIN_CODE = 'POUB2026'; // Cambia este código antes de publicar
+const ALL_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+
+const SHIRT_COLORS = [
+  { name: 'Obsidiana', hex: '#0b0b0e' },
+  { name: 'Carbón', hex: '#232329' },
+  { name: 'Hueso', hex: '#e6e4de' },
+  { name: 'Blanco Puro', hex: '#f5f5f5' },
+  { name: 'Gris Lavado', hex: '#4b4b54' },
+  { name: 'Oliva Oscuro', hex: '#2b3328' },
+  { name: 'Vino', hex: '#3d151d' },
+];
+
+const DEFAULT_PRODUCTS = [
+  {
+    id: 'prod-1',
+    name: 'POUB Heavyweight Core Tee',
+    code: 'PO-001',
+    category: 'Originals',
+    price: 499,
+    badge: 'DROP 01',
+    description: 'Algodón 240g corte oversize con cuello grueso.',
+    sizes: ['S', 'M', 'L', 'XL'],
+    imgFront: '',
+    imgBack: '',
+    fit: 'contain',
+    bg: '#18181c',
+    blank: false,
+  },
+  {
+    id: 'prod-2',
+    name: 'Shadow Graphic Boxy',
+    code: 'PO-002',
+    category: 'Originals',
+    price: 549,
+    badge: '240G',
+    description: 'Serigrafía frontal y espalda en alto contraste.',
+    sizes: ['M', 'L', 'XL'],
+    imgFront: '',
+    imgBack: '',
+    fit: 'contain',
+    bg: '#18181c',
+    blank: false,
+  },
+  {
+    id: 'prod-3',
+    name: 'Acid Wash 1-of-1',
+    code: 'PC-001',
+    category: 'Custom',
+    price: 699,
+    badge: '1 OF 1',
+    description: 'Lavado en ácido artesanal. Pieza única irrepetible.',
+    sizes: ['L', 'XL'],
+    imgFront: '',
+    imgBack: '',
+    fit: 'contain',
+    bg: '#18181c',
+    blank: false,
+  },
+  {
+    id: 'prod-4',
+    name: 'Distressed Archive Custom',
+    code: 'PC-002',
+    category: 'Custom',
+    price: 749,
+    badge: 'LIMITED',
+    description: 'Intervenida a mano con desgaste sutil en bastilla.',
+    sizes: ['M', 'L'],
+    imgFront: '',
+    imgBack: '',
+    fit: 'contain',
+    bg: '#18181c',
+    blank: false,
+  },
+];
+
+let state = loadState();
+let filterCategory = 'Todos';
+let searchQuery = '';
+let sortMode = 'order';
+let isAdmin = false;
+let isEditMode = false;
+let showEmptyInPreview = false;
+let currentBannerTarget = null;
+let modalFrontData = '';
+let modalBackData = '';
+let modalSelectedSizes = ['S', 'M', 'L', 'XL'];
+
+// Estado del Estudio Interactivo
+let studio = {
+  side: 'front',
+  fit: 'Oversize 240g',
+  color: SHIRT_COLORS[0],
+  layers: { front: [], back: [] },
+  selectedId: null,
+};
+
+let dragState = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        settings: {
+          brand: 'POUBXSHIRT',
+          whatsapp: '529931234567', // Reemplazar con número de Pedro
+          instagram: 'poubxshirt',
+          ...(parsed.settings || {}),
+        },
+        hero: {
+          logoData: '',
+          logoInvert: true,
+          logoSize: 340,
+          bgData: '',
+          bannerOriginals: '',
+          bannerCustom: '',
+          ...(parsed.hero || {}),
+        },
+        products: Array.isArray(parsed.products) ? parsed.products : [...DEFAULT_PRODUCTS],
+        designs: Array.isArray(parsed.designs) ? parsed.designs : [],
+      };
+    }
+  } catch (e) {
+    console.warn('Error cargando estado local:', e);
+  }
+  return {
+    settings: { brand: 'POUBXSHIRT', whatsapp: '529931234567', instagram: 'poubxshirt' },
+    hero: { logoData: '', logoInvert: true, logoSize: 340, bgData: '', bannerOriginals: '', bannerCustom: '' },
+    products: [...DEFAULT_PRODUCTS],
+    designs: [],
+  };
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    showToast('Espacio local lleno; usa imágenes más ligeras.', 'error');
+  }
+}
+
+/* =========================================================
+   INICIALIZACIÓN
+   ========================================================= */
+document.addEventListener('DOMContentLoaded', () => {
+  initMarquee();
+  initStudioSwatches();
+  applySettingsToDOM();
+  applyHeroVisuals();
+  renderCatalog();
+  renderStudioLayers();
+
+  if (sessionStorage.getItem('poub_admin') === '1' || localStorage.getItem('poub_admin_remember') === '1') {
+    activateAdminSession(false);
+  }
+
+  if (window.location.hash === '#admin' && !isAdmin) {
+    openAdminLoginModal();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') {
+      e.preventDefault();
+      isAdmin ? lockAdminSession() : openAdminLoginModal();
+    }
+  });
+});
+
+function initMarquee() {
+  const items = [
+    'POUBXSHIRT',
+    'HEAVYWEIGHT 240G',
+    'ORIGINALS & CUSTOM',
+    'CREA TU DISEÑO',
+    'ENVÍOS A TODO MÉXICO',
+    '1 OF 1 EDITIONS',
+  ];
+  const chunk = items.map((t) => `<span class="mx-6">${t}</span><span class="text-steel">•</span>`).join('');
+  const track = document.getElementById('marquee-track');
+  if (track) track.innerHTML = chunk + chunk + chunk;
+}
+
+function toggleMobileMenu() {
+  document.getElementById('mobile-menu')?.classList.toggle('hidden');
+}
+
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+  const el = document.createElement('div');
+  const border = type === 'error' ? 'border-red-500/60 text-red-200' : 'border-bone/40 text-bone';
+  el.className = `pointer-events-auto px-4 py-3 rounded-xl bg-surface/95 backdrop-blur border ${border} font-mono text-xs shadow-2xl modal-panel`;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3400);
+}
+
+/* =========================================================
+   CATÁLOGO: FILTROS, BÚSQUEDA Y RENDER
+   ========================================================= */
+function setCatalogFilter(cat) {
+  filterCategory = cat;
+  renderCatalog();
+}
+
+function handleSearchInput(val) {
+  searchQuery = val.trim().toLowerCase();
+  renderCatalog();
+}
+
+function setSortFilter(val) {
+  sortMode = val;
+  renderCatalog();
+}
+
+function renderCatalog() {
+  document.querySelectorAll('.cat-filter-btn').forEach((btn) => {
+    const active = btn.dataset.cat === filterCategory;
+    btn.className = `cat-filter-btn px-4 py-2 rounded-lg font-mono text-xs uppercase tracking-wider border transition-all ${
+      active ? 'bg-bone text-obsidian border-bone font-bold' : 'bg-surface text-muted border-steel hover:border-bone hover:text-bone'
+    }`;
+  });
+
+  const secOrig = document.getElementById('originals');
+  const secCust = document.getElementById('custom');
+  if (secOrig) secOrig.classList.toggle('hidden', filterCategory === 'Custom');
+  if (secCust) secCust.classList.toggle('hidden', filterCategory === 'Originals');
+
+  renderSectionGrid('Originals', 'grid-originals', 'count-originals');
+  renderSectionGrid('Custom', 'grid-custom', 'count-custom');
+  updateAdminCounters();
+}
+
+function renderSectionGrid(category, gridId, countId) {
+  const grid = document.getElementById(gridId);
+  const countEl = document.getElementById(countId);
+  if (!grid) return;
+
+  let list = state.products.filter((p) => p.category === category);
+  if (!isEditMode && !showEmptyInPreview) {
+    list = list.filter((p) => !p.blank);
+  }
+  if (searchQuery) {
+    list = list.filter((p) =>
+      `${p.name} ${p.code} ${p.badge} ${p.description}`.toLowerCase().includes(searchQuery)
+    );
+  }
+  if (sortMode === 'price-asc') list = [...list].sort((a, b) => (a.price || 0) - (b.price || 0));
+  if (sortMode === 'price-desc') list = [...list].sort((a, b) => (b.price || 0) - (a.price || 0));
+
+  if (countEl) countEl.textContent = `${list.length} ${list.length === 1 ? 'modelo' : 'modelos'}`;
+
+  if (!list.length) {
+    grid.innerHTML = `<div class="col-span-full py-12 text-center rounded-2xl border border-dashed border-steel font-mono text-xs text-muted">No hay prendas para mostrar en esta sección.</div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map((p) => renderProductCardHTML(p)).join('');
+}
+
+function renderProductCardHTML(p) {
+  const hasImg = Boolean(p.imgFront);
+  const badgeHTML = p.badge
+    ? `<span class="absolute top-3 left-3 z-10 px-2 py-0.5 rounded bg-obsidian/85 border border-steel font-mono text-[10px] uppercase tracking-wider text-bone">${escapeHtml(p.badge)}</span>`
+    : '';
+  const sizesHTML = (p.sizes || []).map((s) => `<span class="px-1.5 py-0.5 rounded border border-steel text-[10px] font-mono text-muted">${s}</span>`).join('');
+  const editBtns = isEditMode
+    ? `<button type="button" onclick="openProductModal('${p.id}')" class="w-full py-2 rounded-lg border border-bone/50 bg-surface hover:bg-bone hover:text-obsidian font-mono text-[11px] font-bold uppercase transition-colors">Editar prenda</button>`
+    : '';
+
+  return `
+    <article id="card-${p.id}" class="group rounded-2xl bg-card border border-steel overflow-hidden flex flex-col transition-all hover:border-bone/50">
+      <div class="relative aspect-[4/5] overflow-hidden flex items-center justify-center" style="background-color:${p.bg || '#18181c'}">
+        ${badgeHTML}
+        ${
+          hasImg
+            ? `<img src="${p.imgFront}" alt="${escapeHtml(p.name)}" class="w-full h-full object-${p.fit || 'contain'} img-layer group-hover:scale-105" />`
+            : `<div class="text-center px-4 font-mono text-[11px] text-muted/60">
+                 <div class="text-2xl mb-1 opacity-40">👕</div>
+                 <div>${p.blank ? 'Cuadro vacío' : escapeHtml(p.code)}</div>
+               </div>`
+        }
+      </div>
+      <div class="p-4 flex-1 flex flex-col gap-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="font-mono text-[10px] text-muted uppercase">${escapeHtml(p.code || 'SIN SKU')}</span>
+            <h3 class="font-display font-bold text-sm uppercase text-bone leading-tight">${escapeHtml(p.name || 'Sin título')}</h3>
+          </div>
+          <span class="font-mono text-sm font-bold text-bone shrink-0">$${Number(p.price || 0).toLocaleString('es-MX')}</span>
+        </div>
+        ${p.description ? `<p class="text-xs text-muted line-clamp-2">${escapeHtml(p.description)}</p>` : ''}
+        <div class="flex flex-wrap gap-1 mt-auto pt-1">${sizesHTML}</div>
+        <div class="pt-2 flex flex-col gap-2">
+          <button type="button" onclick="orderProductWhatsApp('${p.id}')" class="w-full py-2.5 rounded-lg bg-bone text-obsidian font-mono text-[11px] font-bold uppercase tracking-wider hover:bg-white transition-colors">
+            Pedir por WhatsApp
+          </button>
+          ${editBtns}
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function orderProductWhatsApp(id) {
+  const p = state.products.find((item) => item.id === id);
+  if (!p) return;
+  const text = `Hola ${state.settings.brand}, me interesa esta prenda:\n• Prenda: ${p.name}\n• SKU: ${p.code}\n• Precio: $${p.price} MXN\n• Tallas disponibles: ${(p.sizes || []).join(', ')}\n¿Tienes disponibilidad?`;
+  const url = `https://wa.me/${cleanPhone(state.settings.whatsapp)}?text=${encodeURIComponent(text)}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+/* =========================================================
+   ESTUDIO INTERACTIVO (CAPAS, DRAG, PNG, WHATSAPP / IG)
+   ========================================================= */
+function initStudioSwatches() {
+  const wrap = document.getElementById('studio-color-swatches');
+  if (!wrap) return;
+  wrap.innerHTML = SHIRT_COLORS.map(
+    (c, idx) => `
+      <button type="button" onclick="setStudioColor(${idx})" title="${c.name}"
+        class="w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 ${idx === 0 ? 'border-bone scale-110' : 'border-steel'}"
+        style="background-color:${c.hex}" data-swatch-idx="${idx}">
+      </button>`
+  ).join('');
+}
+
+function setStudioColor(idx) {
+  studio.color = SHIRT_COLORS[idx] || SHIRT_COLORS[0];
+  document.getElementById('shirt-body-path')?.setAttribute('fill', studio.color.hex);
+  const nameEl = document.getElementById('studio-color-name');
+  if (nameEl) nameEl.textContent = studio.color.name;
+  document.querySelectorAll('[data-swatch-idx]').forEach((btn) => {
+    const active = Number(btn.dataset.swatchIdx) === idx;
+    btn.classList.toggle('border-bone', active);
+    btn.classList.toggle('scale-110', active);
+    btn.classList.toggle('border-steel', !active);
+  });
+}
+
+function switchStudioSide(side) {
+  studio.side = side;
+  studio.selectedId = null;
+  const isFront = side === 'front';
+  document.getElementById('studio-side-front').className = `px-4 py-1.5 rounded-md transition-colors ${isFront ? 'bg-bone text-obsidian font-bold' : 'text-muted hover:text-bone'}`;
+  document.getElementById('studio-side-back').className = `px-4 py-1.5 rounded-md transition-colors ${!isFront ? 'bg-bone text-obsidian font-bold' : 'text-muted hover:text-bone'}`;
+  document.getElementById('shirt-collar-front')?.classList.toggle('hidden', !isFront);
+  document.getElementById('shirt-collar-back')?.classList.toggle('hidden', isFront);
+  document.getElementById('studio-side-label').textContent = isFront ? 'FRENTE' : 'ESPALDA';
+  updateStudioBadge();
+  renderStudioLayers();
+}
+
+function setStudioFit(fit) {
+  studio.fit = fit;
+  updateStudioBadge();
+}
+
+function updateStudioBadge() {
+  const badge = document.getElementById('studio-stage-badge');
+  if (badge) badge.textContent = `${studio.side === 'front' ? 'FRENTE' : 'ESPALDA'} · ${studio.fit.toUpperCase()}`;
+}
+
+function switchStudioPanel(tab) {
+  const isLayers = tab === 'layers';
+  document.getElementById('studio-panel-layers')?.classList.toggle('hidden', !isLayers);
+  document.getElementById('studio-send-form')?.classList.toggle('hidden', isLayers);
+  document.getElementById('studio-tab-layers').className = `py-3.5 px-3 border-b-2 transition-colors ${isLayers ? 'border-bone text-bone font-bold' : 'border-transparent text-muted hover:text-bone'}`;
+  document.getElementById('studio-tab-send').className = `py-3.5 px-3 border-b-2 transition-colors ${!isLayers ? 'border-bone text-bone font-bold' : 'border-transparent text-muted hover:text-bone'}`;
+}
+
+function handleStudioDragOver(e, el) {
+  e.preventDefault();
+  el.classList.add('drop-active');
+}
+
+function handleStudioDragLeave(e, el) {
+  el.classList.remove('drop-active');
+}
+
+function handleStudioDrop(e, el) {
+  e.preventDefault();
+  el.classList.remove('drop-active');
+  const files = Array.from(e.dataTransfer?.files || []).filter((f) => f.type.startsWith('image/'));
+  files.forEach(addStudioImageFile);
+}
+
+function handleStudioImageUpload(e) {
+  const files = Array.from(e.target.files || []);
+  files.forEach(addStudioImageFile);
+  e.target.value = '';
+}
+
+function addStudioImageFile(file) {
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const layer = {
+      id: `lyr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      type: 'image',
+      name: file.name,
+      src: ev.target.result,
+      x: 50,
+      y: 45,
+      scale: 55,
+      rotation: 0,
+      opacity: 100,
+      blendMode: 'normal',
+      removeBg: false,
+    };
+    studio.layers[studio.side].push(layer);
+    studio.selectedId = layer.id;
+    renderStudioLayers();
+    showToast('Imagen añadida al lienzo.');
+  };
+  reader.readAsDataURL(file);
+}
+
+function addStudioTextLayer() {
+  const input = document.getElementById('studio-text-input');
+  const text = (input?.value || '').trim();
+  if (!text) return showToast('Escribe un texto primero.', 'error');
+  const layer = {
+    id: `txt-${Date.now()}`,
+    type: 'text',
+    name: text,
+    text,
+    font: document.getElementById('studio-text-font').value,
+    fontSize: Number(document.getElementById('studio-text-size').value),
+    color: document.getElementById('studio-text-color').value,
+    x: 50,
+    y: 45,
+    scale: 100,
+    rotation: 0,
+    opacity: 100,
+    blendMode: 'normal',
+    removeBg: false,
+  };
+  studio.layers[studio.side].push(layer);
+  studio.selectedId = layer.id;
+  input.value = '';
+  renderStudioLayers();
+}
+
+function getSelectedLayer() {
+  return studio.layers[studio.side].find((l) => l.id === studio.selectedId) || null;
+}
+
+function renderStudioLayers() {
+  const container = document.getElementById('studio-layers-container');
+  const listEl = document.getElementById('studio-layers-list');
+  const countEl = document.getElementById('studio-layers-count');
+  const layers = studio.layers[studio.side];
+
+  if (countEl) countEl.textContent = `${layers.length} ${layers.length === 1 ? 'capa' : 'capas'}`;
+
+  if (container) {
+    container.innerHTML = '';
+    layers.forEach((l) => {
+      const node = document.createElement('div');
+      const selected = l.id === studio.selectedId;
+      node.className = `absolute cursor-move ${selected ? 'studio-layer-selected' : ''}`;
+      node.style.left = `${l.x}%`;
+      node.style.top = `${l.y}%`;
+      node.style.transform = `translate(-50%, -50%) rotate(${l.rotation}deg)`;
+      node.style.opacity = `${l.opacity / 100}`;
+      node.style.mixBlendMode = l.removeBg ? 'multiply' : l.blendMode;
+      node.style.width = l.type === 'image' ? `${l.scale}%` : 'auto';
+
+      if (l.type === 'image') {
+        const img = document.createElement('img');
+        img.src = l.src;
+        img.alt = l.name;
+        img.draggable = false;
+        img.className = 'w-full h-auto pointer-events-none select-none';
+        node.appendChild(img);
+      } else {
+        const span = document.createElement('div');
+        span.textContent = l.text;
+        span.style.fontFamily = l.font;
+        span.style.fontSize = `${(l.fontSize * l.scale) / 100}px`;
+        span.style.color = l.color;
+        span.className = 'font-bold whitespace-nowrap pointer-events-none select-none px-1';
+        node.appendChild(span);
+      }
+
+      node.addEventListener('pointerdown', (e) => startLayerDrag(e, l.id));
+      container.appendChild(node);
+    });
+  }
+
+  if (listEl) {
+    if (!layers.length) {
+      listEl.innerHTML = `<div class="p-3 rounded-lg bg-surface border border-dashed border-steel font-mono text-[11px] text-muted text-center">Sin capas en este lado</div>`;
+    } else {
+      listEl.innerHTML = layers
+        .map(
+          (l) => `
+          <div onclick="selectStudioLayer('${l.id}')" class="flex items-center justify-between gap-2 p-2.5 rounded-lg border cursor-pointer font-mono text-xs ${
+            l.id === studio.selectedId ? 'border-bone bg-obsidian text-bone' : 'border-steel bg-surface text-muted hover:text-bone'
+          }">
+            <span class="truncate">${l.type === 'image' ? '🖼️' : '🔤'} ${escapeHtml(l.name)}</span>
+            <button type="button" onclick="event.stopPropagation(); deleteStudioLayer('${l.id}')" class="text-red-400 hover:text-red-300 px-1.5">✕</button>
+          </div>`
+        )
+        .join('');
+    }
+  }
+
+  syncSelectedLayerControls();
+}
+
+function selectStudioLayer(id) {
+  studio.selectedId = id;
+  renderStudioLayers();
+}
+
+function deleteStudioLayer(id) {
+  studio.layers[studio.side] = studio.layers[studio.side].filter((l) => l.id !== id);
+  if (studio.selectedId === id) studio.selectedId = null;
+  renderStudioLayers();
+}
+
+function clearStudioCurrentSide() {
+  studio.layers[studio.side] = [];
+  studio.selectedId = null;
+  renderStudioLayers();
+  showToast('Lado limpiado.');
+}
+
+function syncSelectedLayerControls() {
+  const box = document.getElementById('studio-layer-controls');
+  const l = getSelectedLayer();
+  if (!box) return;
+  box.classList.toggle('hidden', !l);
+  if (!l) return;
+
+  document.getElementById('ctrl-scale').value = l.scale;
+  document.getElementById('ctrl-scale-val').textContent = `${l.scale}%`;
+  document.getElementById('ctrl-rot').value = l.rotation;
+  document.getElementById('ctrl-rot-val').textContent = `${l.rotation}°`;
+  document.getElementById('ctrl-opacity').value = l.opacity;
+  document.getElementById('ctrl-opacity-val').textContent = `${l.opacity}%`;
+  document.getElementById('ctrl-blend').value = l.blendMode;
+  document.getElementById('ctrl-remove-bg').textContent = l.removeBg ? 'Fondo blanco: OFF' : 'Quitar fondo blanco';
+}
+
+function updateSelectedLayerProp(prop, val) {
+  const l = getSelectedLayer();
+  if (!l) return;
+  l[prop] = prop === 'blendMode' ? val : Number(val);
+  renderStudioLayers();
+}
+
+function toggleLayerRemoveBg() {
+  const l = getSelectedLayer();
+  if (!l) return;
+  l.removeBg = !l.removeBg;
+  renderStudioLayers();
+}
+
+function duplicateSelectedLayer() {
+  const l = getSelectedLayer();
+  if (!l) return;
+  const copy = { ...l, id: `copy-${Date.now()}`, x: Math.min(90, l.x + 6), y: Math.min(90, l.y + 6) };
+  studio.layers[studio.side].push(copy);
+  studio.selectedId = copy.id;
+  renderStudioLayers();
+}
+
+function resetSelectedLayerPosition() {
+  const l = getSelectedLayer();
+  if (!l) return;
+  l.x = 50;
+  l.y = 45;
+  l.rotation = 0;
+  renderStudioLayers();
+}
+
+function snapSelectedLayer(preset) {
+  const l = getSelectedLayer();
+  if (!l) return;
+  if (preset === 'center') { l.x = 50; l.y = 45; l.scale = 55; }
+  if (preset === 'chest-left') { l.x = 70; l.y = 22; l.scale = 30; }
+  if (preset === 'chest-right') { l.x = 30; l.y = 22; l.scale = 30; }
+  if (preset === 'big-center') { l.x = 50; l.y = 48; l.scale = 90; }
+  renderStudioLayers();
+}
+
+function startLayerDrag(e, id) {
+  e.preventDefault();
+  studio.selectedId = id;
+  const zone = document.getElementById('studio-print-zone');
+  const rect = zone.getBoundingClientRect();
+  const l = getSelectedLayer();
+  if (!l) return;
+  dragState = { id, startX: e.clientX, startY: e.clientY, origX: l.x, origY: l.y, rect };
+  renderStudioLayers();
+
+  const onMove = (ev) => {
+    if (!dragState) return;
+    const dx = ((ev.clientX - dragState.startX) / dragState.rect.width) * 100;
+    const dy = ((ev.clientY - dragState.startY) / dragState.rect.height) * 100;
+    l.x = Math.max(5, Math.min(95, dragState.origX + dx));
+    l.y = Math.max(5, Math.min(95, dragState.origY + dy));
+    renderStudioLayers();
+  };
+  const onUp = () => {
+    dragState = null;
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+  };
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+}
+
+async function downloadStudioPreview() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1000;
+  canvas.height = 1120;
+  const ctx = canvas.getContext('2d');
+
+  // Fondo
+  ctx.fillStyle = '#08080a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Silueta SVG de la camisa
+  const svgEl = document.getElementById('studio-shirt-svg');
+  const svgData = new XMLSerializer().serializeToString(svgEl);
+  const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+  const svgUrl = URL.createObjectURL(svgBlob);
+
+  await new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      ctx.drawImage(img, 0, 0, 1000, 1120);
+      URL.revokeObjectURL(svgUrl);
+      resolve();
+    };
+    img.onerror = () => resolve();
+    img.src = svgUrl;
+  });
+
+  // Zona de impresión (29%, 23%, 42%, 56%)
+  const zx = 1000 * 0.29;
+  const zy = 1120 * 0.23;
+  const zw = 1000 * 0.42;
+  const zh = 1120 * 0.56;
+
+  for (const l of studio.layers[studio.side]) {
+    ctx.save();
+    ctx.globalAlpha = l.opacity / 100;
+    ctx.translate(zx + (zw * l.x) / 100, zy + (zh * l.y) / 100);
+    ctx.rotate((l.rotation * Math.PI) / 180);
+
+    if (l.type === 'image') {
+      await new Promise((resolve) => {
+        const im = new Image();
+        im.onload = () => {
+          const w = (zw * l.scale) / 100;
+          const h = (im.height / im.width) * w;
+          ctx.drawImage(im, -w / 2, -h / 2, w, h);
+          resolve();
+        };
+        im.onerror = () => resolve();
+        im.src = l.src;
+      });
+    } else {
+      const px = ((l.fontSize * l.scale) / 100) * 2.2;
+      ctx.font = `700 ${px}px ${l.font}`;
+      ctx.fillStyle = l.color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(l.text, 0, 0);
+    }
+    ctx.restore();
+  }
+
+  const link = document.createElement('a');
+  link.download = `POUBXSHIRT-${studio.side}-${Date.now()}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+  showToast('Vista previa PNG descargada. Adjúntala en el chat.');
+}
+
+function buildStudioSummaryText() {
+  const name = document.getElementById('dsg-name')?.value.trim() || 'Cliente';
+  const contact = document.getElementById('dsg-contact')?.value.trim() || 'No especificado';
+  const size = document.getElementById('dsg-size')?.value || 'L';
+  const qty = document.getElementById('dsg-qty')?.value || '1';
+  const notes = document.getElementById('dsg-notes')?.value.trim() || 'Ninguna';
+
+  const frontInfo = studio.layers.front.map((l) => (l.type === 'text' ? `Texto "${l.text}"` : `Imagen (${l.name})`)).join(', ') || 'Sin capas';
+  const backInfo = studio.layers.back.map((l) => (l.type === 'text' ? `Texto "${l.text}"` : `Imagen (${l.name})`)).join(', ') || 'Sin capas';
+
+  return `Hola ${state.settings.brand}, hice mi diseño en el estudio:\n• Nombre: ${name}\n• Contacto: ${contact}\n• Corte: ${studio.fit}\n• Color: ${studio.color.name}\n• Talla: ${size} | Cantidad: ${qty}\n• Frente: ${frontInfo}\n• Espalda: ${backInfo}\n• Notas: ${notes}\n\n(Te adjunto la imagen PNG descargada aquí en el chat)`;
+}
+
+async function submitCustomDesign(e) {
+  e.preventDefault();
+  const summary = buildStudioSummaryText();
+  state.designs.unshift({
+    id: `dsg-${Date.now()}`,
+    date: new Date().toLocaleString('es-MX'),
+    name: document.getElementById('dsg-name').value.trim(),
+    contact: document.getElementById('dsg-contact').value.trim(),
+    summary,
+  });
+  saveState();
+  updateAdminCounters();
+  await downloadStudioPreview();
+  sendStudioSummaryWhatsApp();
+}
+
+function sendStudioSummaryWhatsApp() {
+  const url = `https://wa.me/${cleanPhone(state.settings.whatsapp)}?text=${encodeURIComponent(buildStudioSummaryText())}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+async function copyStudioSummaryIG() {
+  try {
+    await navigator.clipboard.writeText(buildStudioSummaryText());
+    showToast(`Resumen copiado. Pégalo en DM de @${state.settings.instagram}`);
+  } catch {
+    showToast('No se pudo copiar automáticamente.', 'error');
+  }
+}
+
+/* =========================================================
+   ADMIN: ACCESO, PRODUCTOS, CUADROS, HERO Y AJUSTES
+   ========================================================= */
+function openAdminLoginModal() {
+  document.getElementById('admin-login-error')?.classList.add('hidden');
+  document.getElementById('admin-login-modal')?.classList.remove('hidden');
+  setTimeout(() => document.getElementById('admin-code-input')?.focus(), 50);
+}
+
+function closeAdminLoginModal() {
+  document.getElementById('admin-login-modal')?.classList.add('hidden');
+}
+
+function toggleAdminCodeVisibility() {
+  const input = document.getElementById('admin-code-input');
+  const isPass = input.type === 'password';
+  input.type = isPass ? 'text' : 'password';
+  document.getElementById('eye-icon-show').classList.toggle('hidden', isPass);
+  document.getElementById('eye-icon-hide').classList.toggle('hidden', !isPass);
+}
+
+function handleAdminCodeSubmit(e) {
+  e.preventDefault();
+  const code = document.getElementById('admin-code-input').value.trim();
+  const err = document.getElementById('admin-login-error');
+  if (code !== ADMIN_CODE) {
+    err.textContent = 'Código incorrecto.';
+    err.classList.remove('hidden');
+    return;
+  }
+  const remember = document.getElementById('admin-remember-checkbox').checked;
+  sessionStorage.setItem('poub_admin', '1');
+  if (remember) localStorage.setItem('poub_admin_remember', '1');
+  document.getElementById('admin-code-input').value = '';
+  closeAdminLoginModal();
+  activateAdminSession(true);
+}
+
+function activateAdminSession(notify = true) {
+  isAdmin = true;
+  isEditMode = true;
+  document.getElementById('admin-top-bar')?.classList.remove('hidden');
+  syncEditModeUI();
+  renderCatalog();
+  if (notify) showToast('Modo administrador activado.');
+}
+
+function lockAdminSession() {
+  isAdmin = false;
+  isEditMode = false;
+  sessionStorage.removeItem('poub_admin');
+  localStorage.removeItem('poub_admin_remember');
+  document.getElementById('admin-top-bar')?.classList.add('hidden');
+  syncEditModeUI();
+  renderCatalog();
+  showToast('Sesión de administrador cerrada.');
+}
+
+function toggleEditMode() {
+  isEditMode = !isEditMode;
+  syncEditModeUI();
+  renderCatalog();
+}
+
+function syncEditModeUI() {
+  const btn = document.getElementById('btn-toggle-edit-mode');
+  if (btn) btn.textContent = `Modo Edición: ${isEditMode ? 'ON' : 'OFF'}`;
+  document.getElementById('admin-cards-toolbar')?.classList.toggle('hidden', !isEditMode);
+  document.getElementById('hero-edit-controls')?.classList.toggle('hidden', !isEditMode);
+  document.querySelectorAll('.edit-only-inline').forEach((el) => {
+    el.classList.toggle('hidden', !isEditMode);
+    el.classList.toggle('inline-flex', isEditMode);
+  });
+}
+
+function updateAdminCounters() {
+  const orig = state.products.filter((p) => p.category === 'Originals').length;
+  const cust = state.products.filter((p) => p.category === 'Custom').length;
+  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setTxt('adm-count-originals', orig);
+  setTxt('adm-count-custom', cust);
+  setTxt('adm-count-total', state.products.length);
+  setTxt('adm-count-designs', state.designs.length);
+  setTxt('adm-inbox-badge', state.designs.length);
+}
+
+function addBlankCard(category) {
+  const prefix = category === 'Originals' ? 'PO' : 'PC';
+  const count = state.products.filter((p) => p.category === category).length + 1;
+  state.products.push({
+    id: `prod-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    name: `Nueva Prenda ${count}`,
+    code: `${prefix}-${String(count).padStart(3, '0')}`,
+    category,
+    price: 0,
+    badge: '',
+    description: '',
+    sizes: ['S', 'M', 'L', 'XL'],
+    imgFront: '',
+    imgBack: '',
+    fit: 'contain',
+    bg: '#18181c',
+    blank: true,
+  });
+  saveState();
+  renderCatalog();
+  showToast(`Cuadro agregado en ${category}.`);
+}
+
+function openBulkModal(category) {
+  document.getElementById('bulk-category').value = category || 'Originals';
+  document.getElementById('bulk-modal')?.classList.remove('hidden');
+}
+
+function closeBulkModal() {
+  document.getElementById('bulk-modal')?.classList.add('hidden');
+}
+
+function confirmAddBulkCards() {
+  const category = document.getElementById('bulk-category').value;
+  const qty = Math.max(1, Math.min(12, Number(document.getElementById('bulk-count').value) || 1));
+  for (let i = 0; i < qty; i++) addBlankCard(category);
+  closeBulkModal();
+}
+
+function toggleShowEmptyInPreview() {
+  showEmptyInPreview = !showEmptyInPreview;
+  const btn = document.getElementById('btn-toggle-empty-cards');
+  if (btn) btn.textContent = `Vacíos en vista: ${showEmptyInPreview ? 'ON' : 'OFF'}`;
+  renderCatalog();
+}
+
+function openProductModal(id = null, defaultCategory = 'Originals') {
+  const p = id ? state.products.find((x) => x.id === id) : null;
+  document.getElementById('product-modal-title').textContent = p ? 'Editar Camisa' : 'Nueva Camisa';
+  document.getElementById('prod-id').value = p ? p.id : '';
+  document.getElementById('prod-name').value = p ? p.name : '';
+  document.getElementById('prod-code').value = p ? p.code : '';
+  document.getElementById('prod-category').value = p ? p.category : defaultCategory;
+  document.getElementById('prod-price').value = p ? p.price : 499;
+  document.getElementById('prod-badge').value = p ? p.badge : '';
+  document.getElementById('prod-description').value = p ? p.description : '';
+  document.getElementById('prod-fit').value = p ? p.fit : 'contain';
+  document.getElementById('prod-bg').value = p ? p.bg : '#18181c';
+
+  modalFrontData = p?.imgFront || '';
+  modalBackData = p?.imgBack || '';
+  modalSelectedSizes = p?.sizes ? [...p.sizes] : ['S', 'M', 'L', 'XL'];
+
+  document.getElementById('btn-delete-product').classList.toggle('hidden', !p);
+  renderModalPreviews();
+  renderModalSizeChips();
+  document.getElementById('product-modal')?.classList.remove('hidden');
+}
+
+function closeProductModal() {
+  document.getElementById('product-modal')?.classList.add('hidden');
+}
+
+function renderModalSizeChips() {
+  const wrap = document.getElementById('modal-sizes-chips');
+  if (!wrap) return;
+  wrap.innerHTML = ALL_SIZES.map((s) => {
+    const active = modalSelectedSizes.includes(s);
+    return `<button type="button" onclick="toggleModalSize('${s}')" class="px-3 py-1.5 rounded-lg font-mono text-xs border transition-colors ${
+      active ? 'bg-bone text-obsidian border-bone font-bold' : 'bg-card text-muted border-steel hover:border-bone'
+    }">${s}</button>`;
+  }).join('');
+}
+
+function toggleModalSize(size) {
+  modalSelectedSizes = modalSelectedSizes.includes(size)
+    ? modalSelectedSizes.filter((s) => s !== size)
+    : [...modalSelectedSizes, size];
+  renderModalSizeChips();
+}
+
+function renderModalPreviews() {
+  const fit = document.getElementById('prod-fit').value;
+  const bg = document.getElementById('prod-bg').value;
+
+  const updateBox = (side, src) => {
+    const box = document.getElementById(`preview-${side}-box`);
+    const img = document.getElementById(`preview-${side}-img`);
+    const empty = document.getElementById(`preview-${side}-empty`);
+    box.style.backgroundColor = bg;
+    img.className = `${src ? '' : 'hidden '}w-full h-full object-${fit}`;
+    if (src) img.src = src;
+    empty.classList.toggle('hidden', Boolean(src));
+  };
+  updateBox('front', modalFrontData);
+  updateBox('back', modalBackData);
+}
+
+function updateModalPreviewStyle() {
+  renderModalPreviews();
+}
+
+function handleModalFileChange(e, side) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    if (side === 'front') modalFrontData = ev.target.result;
+    else modalBackData = ev.target.result;
+    renderModalPreviews();
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+function applyModalImageUrl(side) {
+  const val = document.getElementById(`input-${side}-url`).value.trim();
+  if (!val) return;
+  if (side === 'front') modalFrontData = val;
+  else modalBackData = val;
+  renderModalPreviews();
+}
+
+function clearModalImage(side) {
+  if (side === 'front') modalFrontData = '';
+  else modalBackData = '';
+  renderModalPreviews();
+}
+
+function saveProductForm(e) {
+  e.preventDefault();
+  const id = document.getElementById('prod-id').value;
+  const data = {
+    id: id || `prod-${Date.now()}`,
+    name: document.getElementById('prod-name').value.trim(),
+    code: document.getElementById('prod-code').value.trim(),
+    category: document.getElementById('prod-category').value,
+    price: Number(document.getElementById('prod-price').value) || 0,
+    badge: document.getElementById('prod-badge').value,
+    description: document.getElementById('prod-description').value.trim(),
+    sizes: [...modalSelectedSizes],
+    imgFront: modalFrontData,
+    imgBack: modalBackData,
+    fit: document.getElementById('prod-fit').value,
+    bg: document.getElementById('prod-bg').value,
+    blank: false,
+  };
+
+  if (id) {
+    const idx = state.products.findIndex((p) => p.id === id);
+    if (idx !== -1) state.products[idx] = data;
+  } else {
+    state.products.push(data);
+  }
+  saveState();
+  closeProductModal();
+  renderCatalog();
+  showToast('Prenda guardada.');
+}
+
+function confirmDeleteProduct() {
+  const id = document.getElementById('prod-id').value;
+  if (!id) return;
+  state.products = state.products.filter((p) => p.id !== id);
+  saveState();
+  closeProductModal();
+  renderCatalog();
+  showToast('Prenda eliminada.');
+}
+
+/* =========================================================
+   HERO VISUALS, BANNERS, BANDEJA Y SETTINGS
+   ========================================================= */
+function triggerHeroLogoUpload() { document.getElementById('hidden-hero-logo-input')?.click(); }
+function triggerHeroBgUpload() { document.getElementById('hidden-hero-bg-input')?.click(); }
+function triggerSectionBannerUpload(target) {
+  currentBannerTarget = target;
+  document.getElementById('hidden-banner-input')?.click();
+}
+
+function handleHeroLogoFile(e) {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = (ev) => { state.hero.logoData = ev.target.result; saveState(); applyHeroVisuals(); };
+  r.readAsDataURL(f);
+}
+
+function handleHeroBgFile(e) {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = (ev) => { state.hero.bgData = ev.target.result; saveState(); applyHeroVisuals(); };
+  r.readAsDataURL(f);
+}
+
+function handleSectionBannerFile(e) {
+  const f = e.target.files?.[0];
+  if (!f || !currentBannerTarget) return;
+  const r = new FileReader();
+  r.onload = (ev) => { state.hero[currentBannerTarget] = ev.target.result; saveState(); applyHeroVisuals(); };
+  r.readAsDataURL(f);
+}
+
+function toggleHeroLogoInvert() {
+  state.hero.logoInvert = !state.hero.logoInvert;
+  saveState();
+  applyHeroVisuals();
+}
+
+function updateHeroLogoSize(val) {
+  state.hero.logoSize = Number(val);
+  saveState();
+  applyHeroVisuals();
+}
+
+function resetHeroVisuals() {
+  state.hero = { logoData: '', logoInvert: true, logoSize: 340, bgData: '', bannerOriginals: '', bannerCustom: '' };
+  saveState();
+  applyHeroVisuals();
+  showToast('Portada restaurada.');
+}
+
+function handleHeroDragOver(e, el) { if (isEditMode) { e.preventDefault(); el.classList.add('drop-active'); } }
+function handleHeroDragLeave(e, el) { el.classList.remove('drop-active'); }
+function handleHeroDrop(e, el) {
+  if (!isEditMode) return;
+  e.preventDefault();
+  el.classList.remove('drop-active');
+  const f = e.dataTransfer?.files?.[0];
+  if (!f || !f.type.startsWith('image/')) return;
+  const r = new FileReader();
+  r.onload = (ev) => { state.hero.logoData = ev.target.result; saveState(); applyHeroVisuals(); };
+  r.readAsDataURL(f);
+}
+
+function applyHeroVisuals() {
+  const container = document.getElementById('hero-logo-container');
+  const customImg = document.getElementById('hero-logo-custom-img');
+  const svg = document.getElementById('poub-logo-svg');
+  const bgImg = document.getElementById('hero-bg-image');
+
+  if (container) container.style.width = `${state.hero.logoSize}px`;
+  const valEl = document.getElementById('hero-logo-size-val');
+  if (valEl) valEl.textContent = `${state.hero.logoSize}px`;
+  const slider = document.getElementById('hero-logo-size-slider');
+  if (slider) slider.value = state.hero.logoSize;
+  const invBtn = document.getElementById('btn-toggle-invert');
+  if (invBtn) invBtn.textContent = `Fondo blanco → Transparente: ${state.hero.logoInvert ? 'ON' : 'OFF'}`;
+
+  if (state.hero.logoData) {
+    customImg.src = state.hero.logoData;
+    customImg.classList.remove('hidden');
+    customImg.classList.toggle('logo-invert-transparent', state.hero.logoInvert);
+    svg.classList.add('hidden');
+  } else {
+    customImg.classList.add('hidden');
+    svg.classList.remove('hidden');
+  }
+
+  if (state.hero.bgData) {
+    bgImg.src = state.hero.bgData;
+    bgImg.classList.remove('hidden');
+  } else {
+    bgImg.classList.add('hidden');
+  }
+
+  const renderBanner = (wrapId, src) => {
+    const wrap = document.getElementById(wrapId);
+    if (!wrap) return;
+    wrap.innerHTML = src ? `<img src="${src}" alt="Banner colección" class="w-full max-h-60 object-cover rounded-2xl border border-steel" />` : '';
+  };
+  renderBanner('originals-banner-wrap', state.hero.bannerOriginals);
+  renderBanner('custom-banner-wrap', state.hero.bannerCustom);
+}
+
+function openInboxModal() {
+  const list = document.getElementById('inbox-list');
+  if (!state.designs.length) {
+    list.innerHTML = `<p class="font-mono text-xs text-muted text-center py-8">No hay diseños guardados en este navegador.</p>`;
+  } else {
+    list.innerHTML = state.designs
+      .map(
+        (d) => `
+        <div class="p-4 rounded-xl bg-card border border-steel space-y-1.5 font-mono text-xs">
+          <div class="flex justify-between text-muted text-[10px]">
+            <span>${escapeHtml(d.name)} (${escapeHtml(d.contact)})</span>
+            <span>${escapeHtml(d.date)}</span>
+          </div>
+          <pre class="whitespace-pre-wrap text-bone/90 text-[11px] font-sans">${escapeHtml(d.summary)}</pre>
+        </div>`
+      )
+      .join('');
+  }
+  document.getElementById('inbox-modal')?.classList.remove('hidden');
+}
+
+function closeInboxModal() {
+  document.getElementById('inbox-modal')?.classList.add('hidden');
+}
+
+function openSettingsModal() {
+  document.getElementById('cfg-brand').value = state.settings.brand;
+  document.getElementById('cfg-whatsapp').value = state.settings.whatsapp;
+  document.getElementById('cfg-instagram').value = state.settings.instagram;
+  document.getElementById('settings-modal')?.classList.remove('hidden');
+}
+
+function closeSettingsModal() {
+  document.getElementById('settings-modal')?.classList.add('hidden');
+}
+
+function saveSettingsForm(e) {
+  e.preventDefault();
+  state.settings.brand = document.getElementById('cfg-brand').value.trim() || 'POUBXSHIRT';
+  state.settings.whatsapp = cleanPhone(document.getElementById('cfg-whatsapp').value) || '529931234567';
+  state.settings.instagram = document.getElementById('cfg-instagram').value.replace(/^@/, '').trim() || 'poubxshirt';
+  saveState();
+  applySettingsToDOM();
+  closeSettingsModal();
+  showToast('Configuración actualizada.');
+}
+
+function applySettingsToDOM() {
+  ['nav-brand-name', 'footer-brand-name', 'footer-copy-brand'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = state.settings.brand;
+  });
+  const ig = document.getElementById('footer-ig-link');
+  if (ig) {
+    ig.textContent = `@${state.settings.instagram}`;
+    ig.href = `https://instagram.com/${state.settings.instagram}`;
+  }
+}
+
+/* =========================================================
+   UTILIDADES
+   ========================================================= */
+function cleanPhone(str) {
+  return String(str || '').replace(/\D/g, '');
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
