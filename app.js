@@ -2,8 +2,11 @@
    POUBXSHIRT — Lógica principal (Catálogo + Estudio + Admin)
    ========================================================= */
 
-const STORAGE_KEY = 'poubxshirt_state_v1';
-const ADMIN_CODE = 'POUB2026'; // Cambia este código antes de publicar
+const STORAGE_KEY = 'poubxshirt_state_v2';
+const ADMIN_CODE = 'POUB2026';
+const DEFAULT_WHATSAPP = '529932183572';
+const DEFAULT_IG_USER = 'deadpeter22';
+const DEFAULT_IG_URL = 'https://www.instagram.com/deadpeter22?dmpr=aWUxbzgwdnVvcHBj';
 const ALL_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 const EMPTY_IMG_SRC = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
@@ -111,8 +114,8 @@ function loadState() {
       return {
         settings: {
           brand: 'POUBXSHIRT',
-          whatsapp: '529931234567', // Reemplazar con número de Pedro
-          instagram: 'poubxshirt',
+          whatsapp: DEFAULT_WHATSAPP,
+          instagram: DEFAULT_IG_USER,
           ...(parsed.settings || {}),
         },
         hero: {
@@ -132,7 +135,7 @@ function loadState() {
     console.warn('Error cargando estado local:', e);
   }
   return {
-    settings: { brand: 'POUBXSHIRT', whatsapp: '529931234567', instagram: 'poubxshirt' },
+    settings: { brand: 'POUBXSHIRT', whatsapp: DEFAULT_WHATSAPP, instagram: DEFAULT_IG_USER },
     hero: { logoData: '', logoInvert: true, logoSize: 340, bgData: '', bannerOriginals: '', bannerCustom: '' },
     products: [...DEFAULT_PRODUCTS],
     designs: [],
@@ -1266,8 +1269,8 @@ function closeSettingsModal() {
 function saveSettingsForm(e) {
   e.preventDefault();
   state.settings.brand = document.getElementById('cfg-brand').value.trim() || 'POUBXSHIRT';
-  state.settings.whatsapp = cleanPhone(document.getElementById('cfg-whatsapp').value) || '529931234567';
-  state.settings.instagram = document.getElementById('cfg-instagram').value.replace(/^@/, '').trim() || 'poubxshirt';
+  state.settings.whatsapp = cleanPhone(document.getElementById('cfg-whatsapp').value) || DEFAULT_WHATSAPP;
+  state.settings.instagram = document.getElementById('cfg-instagram').value.replace(/^@/, '').trim() || DEFAULT_IG_USER;
   saveState();
   applySettingsToDOM();
   closeSettingsModal();
@@ -1282,7 +1285,10 @@ function applySettingsToDOM() {
   const ig = document.getElementById('footer-ig-link');
   if (ig) {
     ig.textContent = `@${state.settings.instagram}`;
-    ig.href = `https://instagram.com/${state.settings.instagram}`;
+    ig.href =
+      state.settings.instagram.toLowerCase() === DEFAULT_IG_USER
+        ? DEFAULT_IG_URL
+        : `https://www.instagram.com/${state.settings.instagram}`;
   }
 }
 
