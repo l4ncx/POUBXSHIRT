@@ -100,7 +100,10 @@ let currentBannerTarget = null;
 let modalFrontData = '';
 let modalBackData = '';
 let modalSelectedSizes = ['S', 'M', 'L', 'XL'];
-let adminSessionKey = sessionStorage.getItem('poub_admin_key') || '';
+let adminSessionKey =
+  sessionStorage.getItem('poub_admin_key') ||
+  localStorage.getItem('poub_admin_key') ||
+  '';
 let remoteSaveTimer = null;
 
 // Estado del Estudio Interactivo
@@ -865,7 +868,8 @@ async function exportStudioSidePNG(side) {
         const im = new Image();
         im.onload = () => {
           const w = (zw * l.scale) / 100;
-          const h = (im.height / im.width) * w;
+          const ratio = im.width ? im.height / im.width : 1;
+          const h = ratio * w;
           ctx.drawImage(im, -w / 2, -h / 2, w, h);
           resolve();
         };
@@ -1004,7 +1008,10 @@ function handleAdminCodeSubmit(e) {
   adminSessionKey = code;
   sessionStorage.setItem('poub_admin', '1');
   sessionStorage.setItem('poub_admin_key', code);
-  if (remember) localStorage.setItem('poub_admin_remember', '1');
+  if (remember) {
+    localStorage.setItem('poub_admin_remember', '1');
+    localStorage.setItem('poub_admin_key', code);
+  }
   document.getElementById('admin-code-input').value = '';
   closeAdminLoginModal();
   activateAdminSession(true);
@@ -1026,6 +1033,7 @@ function lockAdminSession() {
   sessionStorage.removeItem('poub_admin');
   sessionStorage.removeItem('poub_admin_key');
   localStorage.removeItem('poub_admin_remember');
+  localStorage.removeItem('poub_admin_key');
   document.getElementById('admin-top-bar')?.classList.add('hidden');
   syncEditModeUI();
   renderCatalog();
@@ -1353,6 +1361,7 @@ function applyHeroVisuals() {
   const renderBanner = (wrapId, src) => {
     const wrap = document.getElementById(wrapId);
     if (!wrap) return;
+    wrap.classList.toggle('mb-8', Boolean(src));
     wrap.innerHTML = src ? `<img src="${src}" alt="Banner colección" class="w-full max-h-60 object-cover rounded-2xl border border-steel" />` : '';
   };
   renderBanner('originals-banner-wrap', state.hero.bannerOriginals);
