@@ -3,12 +3,18 @@
    ========================================================= */
 
 const STORAGE_KEY = 'poubxshirt_state_v2';
-const ADMIN_CODE = 'POUB2026';
+const ADMIN_CODE = 'POUB2026'; // Solo filtro visual en navegador; la escritura remota debe validarse en servidor
 const DEFAULT_WHATSAPP = '529932183572';
-const DEFAULT_IG_USER = 'deadpeter22';
-const DEFAULT_IG_URL = 'https://www.instagram.com/deadpeter22?dmpr=aWUxbzgwdnVvcHBj';
+const DEFAULT_IG_USER = 'poubxshirt';
+const DEFAULT_IG_URL = 'https://www.instagram.com/poubxshirt?dmpr=MXN5OHhoNXFmN2o2ZA==';
 const ALL_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 const EMPTY_IMG_SRC = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+// Configura estas dos URLs cuando conectes tu almacenamiento/servidor compartido:
+// - REMOTE_STATE_URL: Endpoint público de solo lectura (JSON / Supabase / Firebase / serverless)
+// - REMOTE_WRITE_URL: Función serverless o backend que valide X-Admin-Key en el servidor antes de guardar
+const REMOTE_STATE_URL = '';
+const REMOTE_WRITE_URL = '';
 
 const SHIRT_COLORS = [
   { name: 'Obsidiana', hex: '#0b0b0e' },
@@ -94,6 +100,8 @@ let currentBannerTarget = null;
 let modalFrontData = '';
 let modalBackData = '';
 let modalSelectedSizes = ['S', 'M', 'L', 'XL'];
+let adminSessionKey = sessionStorage.getItem('poub_admin_key') || '';
+let remoteSaveTimer = null;
 
 // Estado del Estudio Interactivo
 let studio = {
@@ -142,21 +150,118 @@ function loadState() {
   };
 }
 
-function saveState() {
+function containsBase64Images(publicPayload) {
+  const isBase64 = (val) => typeof val === 'string' && val.startsWith('data:image/') && val !== EMPTY_IMG_SRC;
+  const heroHasBase64 =
+    isBase64(publicPayload.hero?.logoData) ||
+    isBase64(publicPayload.hero?.bgData) ||
+    isBase64(publicPayload.hero?.bannerOriginals) ||
+    isBase64(publicPayload.hero?.bannerCustom);
+  const prodHasBase64 = (publicPayload.products || []).some(
+    (p) => isBase64(p.imgFront) || isBase64(p.imgBack)
+  );
+  return heroHasBase64 || prodHasBase64;
+}
+
+async function loadRemoteState() {
+  if (!REMOTE_STATE_URL) return null;
+  try {
+    const res = await fetch(REMOTE_STATE_URL, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || !Array.isArray(data.products)) return null;
+    return {
+      settings: {
+        brand: 'POUBXSHIRT',
+        whatsapp: DEFAULT_WHATSAPP,
+        instagram: DEFAULT_IG_USER,
+        ...(data.settings || {}),
+      },
+      hero: {
+        logoData: '',
+        logoInvert: true,
+        logoSize: 340,
+        bgData: '',
+        bannerOriginals: '',
+        bannerCustom: '',
+        ...(data.hero || {}),
+      },
+      products: data.products,
+      // designs nunca se carga ni se expone desde un JSON público
+      designs: Array.isArray(state.designs) ? state.designs : [],
+    };
+  } catch (e) {
+    console.warn('Sin conexión al estado remoto, usando localStorage:', e);
+    return null;
+  }
+}
+
+async function saveRemoteState(nextState) {
+  if (!REMOTE_WRITE_URL) {
+    showToast('Guardado solo en este navegador (falta REMOTE_WRITE_URL para publicar a todos).', 'error');
+    return false;
+  }
+
+  // Solo enviamos catálogo, portada y ajustes públicos; NUNCA designs (datos de clientes)
+  const publicPayload = {
+    settings: nextState.settings,
+    hero: nextState.hero,
+    products: nextState.products,
+  };
+
+  if (containsBase64Images(publicPayload)) {
+    showToast('Aviso: hay imágenes en base64; para publicar a todos usa URLs de Storage para no inflar el JSON.', 'error');
+  }
+
+  try {
+    const res = await fetch(REMOTE_WRITE_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        // La validación real de permisos debe ocurrir en el servidor/función serverless
+        'X-Admin-Key': adminSessionKey || '',
+      },
+      body: JSON.stringify(publicPayload),
+    });
+
+    if (!res.ok) {
+      showToast('Guardado localmente, pero falló la publicación remota (revisa permisos o servidor).', 'error');
+      return false;
+    }
+
+    showToast('Cambios publicados para todos los dispositivos.');
+    return true;
+  } catch (e) {
+    console.warn('Error guardando estado remoto:', e);
+    showToast('Sin conexión al servidor: cambios guardados solo en este navegador.', 'error');
+    return false;
+  }
+}
+
+function saveState(syncRemote = true) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (e) {
-    showToast('Espacio local lleno; usa imágenes más ligeras.', 'error');
+    showToast('Espacio local lleno; usa URLs de imagen en lugar de archivos pesados.', 'error');
+  }
+
+  if (syncRemote && isAdmin) {
+    clearTimeout(remoteSaveTimer);
+    remoteSaveTimer = setTimeout(() => {
+      saveRemoteState(state);
+    }, 450);
   }
 }
 
 /* =========================================================
    INICIALIZACIÓN Y MODALES GLOBALES
    ========================================================= */
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   initMarquee();
   initStudioSwatches();
   initModalDismissHandlers();
+
+  // 1. Pintar de inmediato con caché local (loadState)
   applySettingsToDOM();
   applyHeroVisuals();
   renderCatalog();
@@ -178,6 +283,19 @@ document.addEventListener('DOMContentLoaded', () => {
       closeAllModals();
     }
   });
+
+  // 2. Consultar estado remoto compartido y refrescar interfaz si existe
+  const remote = await loadRemoteState();
+  if (remote) {
+    state = {
+      ...remote,
+      designs: state.designs, // Preserva historial local sin sobreescribirlo
+    };
+    saveState(false); // Actualiza caché local sin re-enviar al servidor
+    applySettingsToDOM();
+    applyHeroVisuals();
+    renderCatalog();
+  }
 });
 
 function initModalDismissHandlers() {
@@ -223,7 +341,7 @@ function showToast(msg, type = 'info') {
   el.className = `pointer-events-auto px-4 py-3 rounded-xl bg-surface/95 backdrop-blur border ${border} font-mono text-xs shadow-2xl modal-panel`;
   el.textContent = msg;
   container.appendChild(el);
-  setTimeout(() => el.remove(), 3400);
+  setTimeout(() => el.remove(), 3800);
 }
 
 /* =========================================================
@@ -809,7 +927,9 @@ async function submitCustomDesign(e) {
     contact: document.getElementById('dsg-contact').value.trim(),
     summary,
   });
-  saveState();
+
+  // Guardar solo en localStorage; nunca subir datos de clientes al estado remoto público
+  saveState(false);
   updateAdminCounters();
 
   const hasFront = studio.layers.front.length > 0;
@@ -881,7 +1001,9 @@ function handleAdminCodeSubmit(e) {
     return;
   }
   const remember = document.getElementById('admin-remember-checkbox').checked;
+  adminSessionKey = code;
   sessionStorage.setItem('poub_admin', '1');
+  sessionStorage.setItem('poub_admin_key', code);
   if (remember) localStorage.setItem('poub_admin_remember', '1');
   document.getElementById('admin-code-input').value = '';
   closeAdminLoginModal();
@@ -900,7 +1022,9 @@ function activateAdminSession(notify = true) {
 function lockAdminSession() {
   isAdmin = false;
   isEditMode = false;
+  adminSessionKey = '';
   sessionStorage.removeItem('poub_admin');
+  sessionStorage.removeItem('poub_admin_key');
   localStorage.removeItem('poub_admin_remember');
   document.getElementById('admin-top-bar')?.classList.add('hidden');
   syncEditModeUI();
@@ -936,7 +1060,7 @@ function updateAdminCounters() {
   setTxt('adm-inbox-badge', state.designs.length);
 }
 
-function addBlankCard(category) {
+function addBlankCard(category, skipSave = false) {
   const prefix = category === 'Originals' ? 'PO' : 'PC';
   const count = state.products.filter((p) => p.category === category).length + 1;
   state.products.push({
@@ -954,9 +1078,11 @@ function addBlankCard(category) {
     bg: '#18181c',
     blank: true,
   });
-  saveState();
-  renderCatalog();
-  showToast(`Cuadro agregado en ${category}.`);
+  if (!skipSave) {
+    saveState(true);
+    renderCatalog();
+    showToast(`Cuadro agregado en ${category}.`);
+  }
 }
 
 function openBulkModal(category) {
@@ -971,8 +1097,11 @@ function closeBulkModal() {
 function confirmAddBulkCards() {
   const category = document.getElementById('bulk-category').value;
   const qty = Math.max(1, Math.min(12, Number(document.getElementById('bulk-count').value) || 1));
-  for (let i = 0; i < qty; i++) addBlankCard(category);
+  for (let i = 0; i < qty; i++) addBlankCard(category, true);
+  saveState(true);
+  renderCatalog();
   closeBulkModal();
+  showToast(`${qty} cuadros agregados en ${category}.`);
 }
 
 function toggleShowEmptyInPreview() {
@@ -1102,7 +1231,7 @@ function saveProductForm(e) {
   } else {
     state.products.push(data);
   }
-  saveState();
+  saveState(true);
   closeProductModal();
   renderCatalog();
   showToast('Prenda guardada.');
@@ -1113,7 +1242,7 @@ function confirmDeleteProduct() {
   if (!id) return;
   if (!window.confirm('¿Seguro que deseas eliminar esta prenda?')) return;
   state.products = state.products.filter((p) => p.id !== id);
-  saveState();
+  saveState(true);
   closeProductModal();
   renderCatalog();
   showToast('Prenda eliminada.');
@@ -1133,7 +1262,7 @@ function handleHeroLogoFile(e) {
   const f = e.target.files?.[0];
   if (!f) return;
   const r = new FileReader();
-  r.onload = (ev) => { state.hero.logoData = ev.target.result; saveState(); applyHeroVisuals(); };
+  r.onload = (ev) => { state.hero.logoData = ev.target.result; saveState(true); applyHeroVisuals(); };
   r.readAsDataURL(f);
   e.target.value = '';
 }
@@ -1142,7 +1271,7 @@ function handleHeroBgFile(e) {
   const f = e.target.files?.[0];
   if (!f) return;
   const r = new FileReader();
-  r.onload = (ev) => { state.hero.bgData = ev.target.result; saveState(); applyHeroVisuals(); };
+  r.onload = (ev) => { state.hero.bgData = ev.target.result; saveState(true); applyHeroVisuals(); };
   r.readAsDataURL(f);
   e.target.value = '';
 }
@@ -1151,26 +1280,26 @@ function handleSectionBannerFile(e) {
   const f = e.target.files?.[0];
   if (!f || !currentBannerTarget) return;
   const r = new FileReader();
-  r.onload = (ev) => { state.hero[currentBannerTarget] = ev.target.result; saveState(); applyHeroVisuals(); };
+  r.onload = (ev) => { state.hero[currentBannerTarget] = ev.target.result; saveState(true); applyHeroVisuals(); };
   r.readAsDataURL(f);
   e.target.value = '';
 }
 
 function toggleHeroLogoInvert() {
   state.hero.logoInvert = !state.hero.logoInvert;
-  saveState();
+  saveState(true);
   applyHeroVisuals();
 }
 
 function updateHeroLogoSize(val) {
   state.hero.logoSize = Number(val);
-  saveState();
+  saveState(true);
   applyHeroVisuals();
 }
 
 function resetHeroVisuals() {
   state.hero = { logoData: '', logoInvert: true, logoSize: 340, bgData: '', bannerOriginals: '', bannerCustom: '' };
-  saveState();
+  saveState(true);
   applyHeroVisuals();
   showToast('Portada restaurada.');
 }
@@ -1184,7 +1313,7 @@ function handleHeroDrop(e, el) {
   const f = e.dataTransfer?.files?.[0];
   if (!f || !f.type.startsWith('image/')) return;
   const r = new FileReader();
-  r.onload = (ev) => { state.hero.logoData = ev.target.result; saveState(); applyHeroVisuals(); };
+  r.onload = (ev) => { state.hero.logoData = ev.target.result; saveState(true); applyHeroVisuals(); };
   r.readAsDataURL(f);
 }
 
@@ -1271,7 +1400,7 @@ function saveSettingsForm(e) {
   state.settings.brand = document.getElementById('cfg-brand').value.trim() || 'POUBXSHIRT';
   state.settings.whatsapp = cleanPhone(document.getElementById('cfg-whatsapp').value) || DEFAULT_WHATSAPP;
   state.settings.instagram = document.getElementById('cfg-instagram').value.replace(/^@/, '').trim() || DEFAULT_IG_USER;
-  saveState();
+  saveState(true);
   applySettingsToDOM();
   closeSettingsModal();
   showToast('Configuración actualizada.');
