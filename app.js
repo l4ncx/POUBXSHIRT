@@ -2,7 +2,7 @@
    POUBXSHIRT — Lógica principal (Catálogo + Estudio + Admin)
    ========================================================= */
 
-const STORAGE_KEY = 'poubxshirt_state_v2';
+const STORAGE_KEY = 'poubxshirt_state_v3';
 const ADMIN_CODE = 'POUB2026'; // Solo filtro visual en navegador; la escritura remota debe validarse en servidor
 const DEFAULT_WHATSAPP = '529932183572';
 const DEFAULT_IG_USER = 'poubxshirt';
