@@ -3,7 +3,6 @@
    ========================================================= */
 
 const STORAGE_KEY = 'poubxshirt_state_v3';
-const ADMIN_CODE = 'POUB2026'; // Solo filtro visual en navegador; la escritura remota se valida en Supabase
 const DEFAULT_IG_USER = 'poubxshirt';
 const DEFAULT_IG_URL = 'https://www.instagram.com/poubxshirt?dmpr=MXN5OHhoNXFmN2o2ZA==';
 const ALL_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
@@ -1552,3 +1551,146 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
+/* POUBXSHIRT: correcciones. Cargar DESPUÉS de app.js (ambos con defer). */
+(() => {
+  const DIRTY = 'poubxshirt_unpublished';
+  const store = {
+    get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+    set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
+  };
+
+  // Elimina imágenes rotas de playerasymas guardadas en datos anteriores
+  const clean = (v) => {
+    if (typeof v === 'string') return /^(https?:)?\/\/(www\.)?playerasymas\.com\.mx/i.test(v) ? '' : v;
+    if (Array.isArray(v)) return v.map(clean);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)]));
+    return v;
+  };
+  const cleanPublic = (s) => ({ ...s, hero: clean(s.hero), products: clean(s.products) });
+
+  state = cleanPublic(state);
+  adminSessionKey = adminSessionKey.trim();
+
+  async function api(options = {}, key = adminSessionKey) {
+    const headers = { ...(options.headers || {}) };
+    if (options.method === 'POST') {
+      if (!key) throw Object.assign(new Error('Inicia sesión de nuevo.'), { status: 401 });
+      headers['X-Admin-Key'] = key;
+    }
+    let res;
+    try {
+      res = await fetch(REMOTE_STATE_URL, { cache: 'no-store', signal: AbortSignal.timeout(20000), ...options, headers });
+    } catch {
+      throw new Error('Sin conexión con Supabase.');
+    }
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) return data;
+    const detail = data.detail?.message || (typeof data.detail === 'string' ? data.detail : '');
+    const text = `Error ${res.status}: ${data.error || data.message || 'sin detalle'} ${detail}`.trim();
+    throw Object.assign(new Error(text), { status: res.status });
+  }
+
+  function report(e, prefix) {
+    console.warn(prefix, e);
+    if (e.status === 401 && isAdmin) {
+      lockAdminSession();
+      openAdminLoginModal();
+    }
+    showToast(`${prefix} ${e.message}`, 'error');
+  }
+
+  loadRemoteState = async function () {
+    try {
+      const data = await api();
+      if (!Array.isArray(data.products)) return null;
+      const empty = !data.products.length &&
+        !Object.keys(data.settings || {}).length && !Object.keys(data.hero || {}).length;
+      // No pisar cambios locales que aún no se han publicado
+      if (empty || store.get(DIRTY)) return null;
+      return cleanPublic({
+        settings: { brand: 'POUBXSHIRT', instagram: DEFAULT_IG_USER, ...data.settings },
+        hero: { logoData: '', logoInvert: true, logoSize: 340, bgData: '', bannerOriginals: '', bannerCustom: '', ...data.hero },
+        products: data.products,
+        designs: state.designs,
+      });
+    } catch (e) {
+      console.warn('Se usa el catálogo local:', e.message);
+      return null;
+    }
+  };
+
+  saveRemoteState = async function (next) {
+    store.set(DIRTY, '1');
+    const { settings, hero, products } = next; // designs nunca sale del navegador
+    try {
+      await api({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ settings, hero, products }),
+      });
+      store.set(DIRTY, null);
+      showToast('Cambios publicados para todos los dispositivos.');
+      return true;
+    } catch (e) {
+      report(e, 'Guardado solo en este navegador.');
+      return false;
+    }
+  };
+
+  uploadAdminImage = async function (file) {
+    if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)) {
+      showToast('Usa una imagen PNG, JPG, WEBP o GIF.', 'error');
+      return null;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('La imagen supera 5 MB.', 'error');
+      return null;
+    }
+    showToast('Subiendo imagen...');
+    const form = new FormData();
+    form.append('file', file);
+    try {
+      const data = await api({ method: 'POST', body: form });
+      if (!data.url) throw new Error('Respuesta sin URL.');
+      showToast('Imagen subida a la nube.');
+      return data.url;
+    } catch (e) {
+      report(e, 'No se subió la imagen.');
+      return null;
+    }
+  };
+
+  // El código se valida en el servidor, no contra una constante pública
+  handleAdminCodeSubmit = async function (event) {
+    event.preventDefault();
+    const input = document.getElementById('admin-code-input');
+    const error = document.getElementById('admin-login-error');
+    const button = document.getElementById('admin-login-submit-btn');
+    const code = input.value.trim();
+    error.classList.add('hidden');
+    button.disabled = true;
+    try {
+      await api({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify' }),
+      }, code);
+      adminSessionKey = code;
+      sessionStorage.setItem('poub_admin', '1');
+      sessionStorage.setItem('poub_admin_key', code);
+      if (document.getElementById('admin-remember-checkbox').checked) {
+        store.set('poub_admin_remember', '1');
+        store.set('poub_admin_key', code);
+      }
+      input.value = '';
+      closeAdminLoginModal();
+      activateAdminSession(true);
+    } catch (e) {
+      error.textContent = e.status === 401 ? 'Código incorrecto.' : e.message;
+      error.classList.remove('hidden');
+    } finally {
+      button.disabled = false;
+    }
+  };
+})();
