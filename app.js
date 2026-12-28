@@ -340,9 +340,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderCatalog();
   renderStudioLayers();
 
-  if (sessionStorage.getItem('poub_admin') === '1' || localStorage.getItem('poub_admin_remember') === '1') {
-    activateAdminSession(false);
-  }
+  if (adminSessionKey && (sessionStorage.getItem('poub_admin') === '1' || localStorage.getItem('poub_admin_remember') === '1')) {
+  activateAdminSession(false);
+}
 
   if (window.location.hash === '#admin' && !isAdmin) {
     openAdminLoginModal();
