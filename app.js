@@ -9,7 +9,7 @@ const DEFAULT_IG_URL = 'https://www.instagram.com/poubxshirt?dmpr=MXN5OHhoNXFmN2
 const ALL_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 const EMPTY_IMG_SRC = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
-// URLs conectadas a tu Edge Function de Supabase (lectura pública + escritura con X-Admin-Key)
+// URLs conectadas a tu Edge Function de Supabase (lectura pública + escritura y subida con X-Admin-Key)
 const REMOTE_STATE_URL = 'https://ealcmucfgxehtolodjdd.supabase.co/functions/v1/rapid-processor';
 const REMOTE_WRITE_URL = 'https://ealcmucfgxehtolodjdd.supabase.co/functions/v1/rapid-processor';
 
@@ -216,7 +216,7 @@ async function saveRemoteState(nextState) {
   };
 
   if (containsBase64Images(publicPayload)) {
-    showToast('Aviso: hay imágenes en base64; para publicar a todos usa URLs de Storage para no inflar el JSON.', 'error');
+    showToast('Aviso: hay imágenes en base64; vuelve a subirlas para guardarlas como URL en Storage.', 'error');
   }
 
   try {
@@ -241,6 +241,38 @@ async function saveRemoteState(nextState) {
     console.warn('Error guardando estado remoto:', e);
     showToast('Sin conexión al servidor: cambios guardados solo en este navegador.', 'error');
     return false;
+  }
+}
+
+async function uploadAdminImage(file) {
+  if (!REMOTE_WRITE_URL) {
+    showToast('Falta configurar REMOTE_WRITE_URL para subir imágenes.', 'error');
+    return null;
+  }
+
+  showToast('Subiendo imagen...');
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try {
+    const res = await fetch(REMOTE_WRITE_URL, {
+      method: 'POST',
+      headers: {
+        'X-Admin-Key': adminSessionKey || '',
+      },
+      body: formData,
+    });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data?.url) throw new Error('Respuesta sin URL');
+
+    showToast('Imagen subida a la nube.');
+    return data.url;
+  } catch (e) {
+    console.warn('Fallo subida a Storage:', e);
+    showToast('No se pudo subir la imagen (revisa el bucket "catalog" y ADMIN_KEY en Supabase).', 'error');
+    return null;
   }
 }
 
@@ -1235,17 +1267,22 @@ function updateModalPreviewStyle() {
   renderModalPreviews();
 }
 
-function handleModalFileChange(e, side) {
+async function handleModalFileChange(e, side) {
   const file = e.target.files?.[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    if (side === 'front') modalFrontData = ev.target.result;
-    else modalBackData = ev.target.result;
-    renderModalPreviews();
-  };
-  reader.readAsDataURL(file);
   e.target.value = '';
+  if (!file) return;
+
+  const url = await uploadAdminImage(file);
+  if (!url) return;
+
+  if (side === 'front') {
+    modalFrontData = url;
+    document.getElementById('input-front-url').value = url;
+  } else {
+    modalBackData = url;
+    document.getElementById('input-back-url').value = url;
+  }
+  renderModalPreviews();
 }
 
 function applyModalImageUrl(side) {
@@ -1320,31 +1357,44 @@ function triggerSectionBannerUpload(target) {
   document.getElementById('hidden-banner-input')?.click();
 }
 
-function handleHeroLogoFile(e) {
+async function handleHeroLogoFile(e) {
   const f = e.target.files?.[0];
-  if (!f) return;
-  const r = new FileReader();
-  r.onload = (ev) => { state.hero.logoData = ev.target.result; saveState(true); applyHeroVisuals(); };
-  r.readAsDataURL(f);
   e.target.value = '';
+  if (!f) return;
+
+  const url = await uploadAdminImage(f);
+  if (!url) return;
+
+  state.hero.logoData = url;
+  saveState(true);
+  applyHeroVisuals();
 }
 
-function handleHeroBgFile(e) {
+async function handleHeroBgFile(e) {
   const f = e.target.files?.[0];
-  if (!f) return;
-  const r = new FileReader();
-  r.onload = (ev) => { state.hero.bgData = ev.target.result; saveState(true); applyHeroVisuals(); };
-  r.readAsDataURL(f);
   e.target.value = '';
+  if (!f) return;
+
+  const url = await uploadAdminImage(f);
+  if (!url) return;
+
+  state.hero.bgData = url;
+  saveState(true);
+  applyHeroVisuals();
 }
 
-function handleSectionBannerFile(e) {
+async function handleSectionBannerFile(e) {
   const f = e.target.files?.[0];
-  if (!f || !currentBannerTarget) return;
-  const r = new FileReader();
-  r.onload = (ev) => { state.hero[currentBannerTarget] = ev.target.result; saveState(true); applyHeroVisuals(); };
-  r.readAsDataURL(f);
+  const target = currentBannerTarget;
   e.target.value = '';
+  if (!f || !target) return;
+
+  const url = await uploadAdminImage(f);
+  if (!url) return;
+
+  state.hero[target] = url;
+  saveState(true);
+  applyHeroVisuals();
 }
 
 function toggleHeroLogoInvert() {
@@ -1368,15 +1418,19 @@ function resetHeroVisuals() {
 
 function handleHeroDragOver(e, el) { if (isEditMode) { e.preventDefault(); el.classList.add('drop-active'); } }
 function handleHeroDragLeave(e, el) { el.classList.remove('drop-active'); }
-function handleHeroDrop(e, el) {
+async function handleHeroDrop(e, el) {
   if (!isEditMode) return;
   e.preventDefault();
   el.classList.remove('drop-active');
   const f = e.dataTransfer?.files?.[0];
   if (!f || !f.type.startsWith('image/')) return;
-  const r = new FileReader();
-  r.onload = (ev) => { state.hero.logoData = ev.target.result; saveState(true); applyHeroVisuals(); };
-  r.readAsDataURL(f);
+
+  const url = await uploadAdminImage(f);
+  if (!url) return;
+
+  state.hero.logoData = url;
+  saveState(true);
+  applyHeroVisuals();
 }
 
 function applyHeroVisuals() {
