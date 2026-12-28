@@ -3,17 +3,15 @@
    ========================================================= */
 
 const STORAGE_KEY = 'poubxshirt_state_v3';
-const ADMIN_CODE = 'POUB2026'; // Solo filtro visual en navegador; la escritura remota debe validarse en servidor
+const ADMIN_CODE = 'POUB2026'; // Solo filtro visual en navegador; la escritura remota se valida en Supabase
 const DEFAULT_IG_USER = 'poubxshirt';
 const DEFAULT_IG_URL = 'https://www.instagram.com/poubxshirt?dmpr=MXN5OHhoNXFmN2o2ZA==';
 const ALL_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 const EMPTY_IMG_SRC = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
-// Configura estas dos URLs cuando conectes tu almacenamiento/servidor compartido:
-// - REMOTE_STATE_URL: Endpoint público de solo lectura (JSON / Supabase / Firebase / serverless)
-// - REMOTE_WRITE_URL: Función serverless o backend que valide X-Admin-Key en el servidor antes de guardar
-const REMOTE_STATE_URL = '';
-const REMOTE_WRITE_URL = '';
+// URLs conectadas a tu Edge Function de Supabase (lectura pública + escritura con X-Admin-Key)
+const REMOTE_STATE_URL = 'https://ealcmucfgxehtolodjdd.supabase.co/functions/v1/rapid-processor';
+const REMOTE_WRITE_URL = 'https://ealcmucfgxehtolodjdd.supabase.co/functions/v1/rapid-processor';
 
 const SHIRT_COLORS = [
   { name: 'Obsidiana', hex: '#0b0b0e' },
@@ -171,6 +169,14 @@ async function loadRemoteState() {
     if (!res.ok) return null;
     const data = await res.json();
     if (!data || !Array.isArray(data.products)) return null;
+
+    // Si la tabla en Supabase todavía tiene el registro inicial vacío, no borra el catálogo local
+    const isUninitialized =
+      data.products.length === 0 &&
+      Object.keys(data.settings || {}).length === 0 &&
+      Object.keys(data.hero || {}).length === 0;
+    if (isUninitialized) return null;
+
     return {
       settings: {
         brand: 'POUBXSHIRT',
@@ -218,14 +224,14 @@ async function saveRemoteState(nextState) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        // La validación real de permisos debe ocurrir en el servidor/función serverless
+        // La validación real de permisos ocurre en la Edge Function de Supabase
         'X-Admin-Key': adminSessionKey || '',
       },
       body: JSON.stringify(publicPayload),
     });
 
     if (!res.ok) {
-      showToast('Guardado localmente, pero falló la publicación remota (revisa permisos o servidor).', 'error');
+      showToast('Guardado localmente, pero falló la publicación remota (revisa ADMIN_KEY o JWT en Supabase).', 'error');
       return false;
     }
 
@@ -1173,11 +1179,11 @@ function openProductModal(id = null, defaultCategory = 'Originals') {
   document.getElementById('prod-description').value = p ? p.description : '';
   document.getElementById('prod-fit').value = p ? p.fit : 'contain';
   document.getElementById('prod-bg').value = p ? p.bg : '#18181c';
-  document.getElementById('input-front-url').value = '';
-  document.getElementById('input-back-url').value = '';
 
   modalFrontData = p?.imgFront || '';
   modalBackData = p?.imgBack || '';
+  document.getElementById('input-front-url').value = modalFrontData.startsWith('http') ? modalFrontData : '';
+  document.getElementById('input-back-url').value = modalBackData.startsWith('http') ? modalBackData : '';
   modalSelectedSizes = p?.sizes ? [...p.sizes] : ['S', 'M', 'L', 'XL'];
 
   document.getElementById('btn-delete-product').classList.toggle('hidden', !p);
@@ -1244,15 +1250,21 @@ function handleModalFileChange(e, side) {
 
 function applyModalImageUrl(side) {
   const val = document.getElementById(`input-${side}-url`).value.trim();
-  if (!val) return;
+  if (!val) return showToast('Pega primero un enlace de imagen.', 'error');
   if (side === 'front') modalFrontData = val;
   else modalBackData = val;
   renderModalPreviews();
+  showToast('Enlace de imagen aplicado.');
 }
 
 function clearModalImage(side) {
-  if (side === 'front') modalFrontData = '';
-  else modalBackData = '';
+  if (side === 'front') {
+    modalFrontData = '';
+    document.getElementById('input-front-url').value = '';
+  } else {
+    modalBackData = '';
+    document.getElementById('input-back-url').value = '';
+  }
   renderModalPreviews();
 }
 
