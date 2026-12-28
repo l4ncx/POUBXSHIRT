@@ -369,7 +369,7 @@
             <span class="font-mono text-[11px] text-muted uppercase tracking-[0.22em]">INTERACTIVE CUSTOM STUDIO</span>
             <h2 class="font-display font-extrabold text-3xl sm:text-4xl uppercase tracking-wider text-bone mt-0.5">03 / CREA TU DISEÑO</h2>
             <p class="text-sm text-muted mt-1.5 max-w-2xl">
-              Sube tus imágenes o agrega texto directamente sobre la camisa, descarga tu vista previa PNG y mándanos el resumen directo por Instagram.
+              Sube tus imágenes o agrega texto directamente sobre la camisa, descarga tu vista previa PNG y mándanos el resumen directo por WhatsApp.
             </p>
           </div>
         </div>
@@ -623,18 +623,18 @@
               </button>
             </div>
 
-            <!-- PESTAÑA 2: FORMULARIO PARA ENVIAR DISEÑO AL DM DE INSTAGRAM -->
+            <!-- PESTAÑA 2: FORMULARIO PARA ENVIAR DISEÑO POR WHATSAPP -->
             <form id="studio-send-form" onsubmit="submitCustomDesign(event)" class="hidden p-5 space-y-4">
               <p class="p-3 rounded-lg bg-surface border border-steel font-mono text-[10px] text-muted leading-relaxed">
-                Tip: al enviar, descargaremos tu vista previa PNG, copiaremos el resumen y abriremos el DM de Instagram para que solo pegues el texto y adjuntes la imagen.
+                Tip: al enviar, descargaremos tu vista previa PNG y abriremos WhatsApp con tu resumen listo para que solo adjuntes la imagen.
               </p>
               <div>
                 <label for="dsg-name" class="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">Nombre *</label>
                 <input type="text" id="dsg-name" required placeholder="Ej. Carlos Mendoza" class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-steel text-sm text-bone focus:outline-none focus:border-bone" />
               </div>
               <div>
-                <label for="dsg-contact" class="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">Tu @Instagram *</label>
-                <input type="text" id="dsg-contact" required placeholder="Ej. @tu_usuario" class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-steel text-sm text-bone focus:outline-none focus:border-bone" />
+                <label for="dsg-contact" class="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">Tu WhatsApp *</label>
+                <input type="text" id="dsg-contact" required placeholder="Ej. 993 218 3572" class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-steel text-sm text-bone focus:outline-none focus:border-bone" />
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <div>
@@ -657,15 +657,15 @@
                 <textarea id="dsg-notes" rows="3" placeholder="Ej. Estampado grande en espalda, efecto desgastado..." class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-steel text-sm text-bone focus:outline-none focus:border-bone"></textarea>
               </div>
 
-              <!-- Botón principal: descarga PNG + copia resumen + abre DM de Instagram -->
+              <!-- Botón principal: descarga PNG + abre chat de WhatsApp con el resumen -->
               <button type="submit" id="btn-submit-design" class="w-full py-3.5 rounded-lg bg-bone text-obsidian font-mono text-xs font-bold uppercase tracking-wider hover:bg-white transition-colors">
-                Descargar PNG y Enviar por Instagram
+                Descargar PNG y Enviar por WhatsApp
               </button>
 
-              <!-- Botones secundarios: abrir DM directo o solo copiar texto -->
+              <!-- Botones secundarios: abrir WhatsApp directo o solo copiar texto -->
               <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="sendStudioSummaryIG()" class="py-2.5 rounded-lg border border-steel bg-surface hover:border-bone font-mono text-[10px] text-bone uppercase tracking-wider">
-                  Abrir DM de Instagram
+                <button type="button" onclick="sendStudioSummaryWhatsApp()" class="py-2.5 rounded-lg border border-steel bg-surface hover:border-bone font-mono text-[10px] text-bone uppercase tracking-wider">
+                  Abrir WhatsApp
                 </button>
                 <button type="button" onclick="copyStudioSummaryIG()" class="py-2.5 rounded-lg border border-steel bg-surface hover:border-bone font-mono text-[10px] text-bone uppercase tracking-wider">
                   Solo copiar resumen
@@ -951,7 +951,7 @@
     </div>
   </div>
 
-  <!-- MODAL 10E: CONFIGURACIÓN GENERAL (MARCA E INSTAGRAM) -->
+  <!-- MODAL 10E: CONFIGURACIÓN GENERAL (MARCA, WHATSAPP E INSTAGRAM) -->
   <div id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" class="hidden fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
     <div class="modal-panel w-full max-w-md rounded-2xl bg-surface border border-steel shadow-2xl overflow-hidden">
       <div class="flex items-center justify-between px-6 py-4 border-b border-steel">
@@ -967,6 +967,10 @@
           <input type="text" id="cfg-brand" class="w-full px-3 py-2.5 rounded-lg bg-card border border-steel font-mono text-sm text-bone focus:outline-none focus:border-bone" />
         </div>
         <div>
+          <label for="cfg-whatsapp" class="block font-mono text-[11px] uppercase text-muted mb-1">WhatsApp de pedidos (con código de país)</label>
+          <input type="text" id="cfg-whatsapp" placeholder="529932183572" class="w-full px-3 py-2.5 rounded-lg bg-card border border-steel font-mono text-sm text-bone focus:outline-none focus:border-bone" />
+        </div>
+        <div>
           <label for="cfg-instagram" class="block font-mono text-[11px] uppercase text-muted mb-1">Usuario de Instagram (sin @)</label>
           <input type="text" id="cfg-instagram" placeholder="poubxshirt" class="w-full px-3 py-2.5 rounded-lg bg-card border border-steel font-mono text-sm text-bone focus:outline-none focus:border-bone" />
         </div>
@@ -980,8 +984,8 @@
 
   <!-- =========================================================
        11. CONEXIÓN AL ARCHIVO DE LÓGICA JAVASCRIPT (app.js)
-       Nota: cambia ?v=4 a ?v=5 cuando quieras forzar recarga sin caché
+       Nota: cambia ?v=8 a ?v=9 cuando quieras forzar recarga sin caché
        ========================================================= -->
-  <script src="app.js?v=7" defer></script>
+  <script src="app.js?v=8" defer></script>
 </body>
 </html>
