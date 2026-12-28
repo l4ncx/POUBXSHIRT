@@ -3,6 +3,7 @@
    ========================================================= */
 
 const STORAGE_KEY = 'poubxshirt_state_v3';
+const DEFAULT_WHATSAPP = '529932183572';
 const DEFAULT_IG_USER = 'poubxshirt';
 const DEFAULT_IG_URL = 'https://www.instagram.com/poubxshirt?dmpr=MXN5OHhoNXFmN2o2ZA==';
 const ALL_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
@@ -121,6 +122,7 @@ function loadState() {
       return {
         settings: {
           brand: 'POUBXSHIRT',
+          whatsapp: DEFAULT_WHATSAPP,
           instagram: DEFAULT_IG_USER,
           ...(parsed.settings || {}),
         },
@@ -141,7 +143,7 @@ function loadState() {
     console.warn('Error cargando estado local:', e);
   }
   return {
-    settings: { brand: 'POUBXSHIRT', instagram: DEFAULT_IG_USER },
+    settings: { brand: 'POUBXSHIRT', whatsapp: DEFAULT_WHATSAPP, instagram: DEFAULT_IG_USER },
     hero: { logoData: '', logoInvert: true, logoSize: 340, bgData: '', bannerOriginals: '', bannerCustom: '' },
     products: [...DEFAULT_PRODUCTS],
     designs: [],
@@ -179,6 +181,7 @@ async function loadRemoteState() {
     return {
       settings: {
         brand: 'POUBXSHIRT',
+        whatsapp: DEFAULT_WHATSAPP,
         instagram: DEFAULT_IG_USER,
         ...(data.settings || {}),
       },
@@ -291,14 +294,23 @@ function saveState(syncRemote = true) {
 }
 
 /* =========================================================
-   INSTAGRAM DM (ENVÍO DIRECTO AL CHAT + COPIADO AUTOMÁTICO)
+   WHATSAPP (ENVÍO DE PEDIDOS) + INSTAGRAM (PERFIL)
    ========================================================= */
 function getInstagramUser() {
   return (state.settings.instagram || DEFAULT_IG_USER).replace(/^@/, '').trim() || DEFAULT_IG_USER;
 }
 
-function getInstagramDMUrl() {
-  return `https://ig.me/m/${encodeURIComponent(getInstagramUser())}`;
+function getWhatsAppNumber() {
+  return cleanPhone(state.settings.whatsapp) || DEFAULT_WHATSAPP;
+}
+
+function getWhatsAppUrl(messageText) {
+  return `https://wa.me/${getWhatsAppNumber()}?text=${encodeURIComponent(messageText)}`;
+}
+
+function openWhatsApp(messageText) {
+  const waUrl = getWhatsAppUrl(messageText);
+  window.open(waUrl, '_blank', 'noopener,noreferrer');
 }
 
 function copyTextToClipboard(text) {
@@ -306,23 +318,6 @@ function copyTextToClipboard(text) {
     return navigator.clipboard.writeText(text).then(() => true).catch(() => false);
   }
   return Promise.resolve(false);
-}
-
-function openInstagramDM(summaryText) {
-  const igUser = getInstagramUser();
-  const igUrl = getInstagramDMUrl();
-
-  // Copiar primero mientras sigue activo el clic del usuario
-  copyTextToClipboard(summaryText).then((copied) => {
-    if (copied) {
-      showToast(`Resumen copiado. Pégalo en el DM de @${igUser}.`);
-    } else {
-      showToast(`Chat de @${igUser} abierto. Copia tu resumen manualmente.`, 'error');
-    }
-  });
-
-  // Abrir chat directo de Instagram de forma síncrona (evita bloqueo de popup en celular)
-  window.open(igUrl, '_blank', 'noopener,noreferrer');
 }
 
 /* =========================================================
@@ -340,8 +335,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderStudioLayers();
 
   if (adminSessionKey && (sessionStorage.getItem('poub_admin') === '1' || localStorage.getItem('poub_admin_remember') === '1')) {
-  activateAdminSession(false);
-}
+    activateAdminSession(false);
+  }
 
   if (window.location.hash === '#admin' && !isAdmin) {
     openAdminLoginModal();
@@ -529,8 +524,8 @@ function renderProductCardHTML(p) {
         ${p.description ? `<p class="text-xs text-muted line-clamp-2">${escapeHtml(p.description)}</p>` : ''}
         <div class="flex flex-wrap gap-1 mt-auto pt-1">${sizesHTML}</div>
         <div class="pt-2 flex flex-col gap-2">
-          <button type="button" onclick="orderProductInstagram('${p.id}')" class="w-full py-2.5 rounded-lg bg-bone text-obsidian font-mono text-[11px] font-bold uppercase tracking-wider hover:bg-white transition-colors">
-            Pedir por Instagram
+          <button type="button" onclick="orderProductWhatsApp('${p.id}')" class="w-full py-2.5 rounded-lg bg-bone text-obsidian font-mono text-[11px] font-bold uppercase tracking-wider hover:bg-white transition-colors">
+            Pedir por WhatsApp
           </button>
           ${editBtns}
         </div>
@@ -550,20 +545,20 @@ function toggleCardSide(id, btn) {
   btn.textContent = showingBack ? 'Ver espalda' : 'Ver frente';
 }
 
-function orderProductInstagram(id) {
+function orderProductWhatsApp(id) {
   const p = state.products.find((item) => item.id === id);
   if (!p) return;
   const text = `Hola ${state.settings.brand}, me interesa esta prenda:\n• Prenda: ${p.name}\n• SKU: ${p.code}\n• Precio: $${p.price} MXN\n• Tallas disponibles: ${(p.sizes || []).join(', ')}\n¿Tienes disponibilidad?`;
-  openInstagramDM(text);
+  openWhatsApp(text);
 }
 
 // Alias de compatibilidad por si algún botón en HTML todavía llama al nombre anterior
-function orderProductWhatsApp(id) {
-  orderProductInstagram(id);
+function orderProductInstagram(id) {
+  orderProductWhatsApp(id);
 }
 
 /* =========================================================
-   ESTUDIO INTERACTIVO (CAPAS, DRAG, PNG, INSTAGRAM DM)
+   ESTUDIO INTERACTIVO (CAPAS, DRAG, PNG, WHATSAPP)
    ========================================================= */
 function initStudioSwatches() {
   const wrap = document.getElementById('studio-color-swatches');
@@ -969,7 +964,7 @@ async function exportStudioSidePNG(side) {
 
 async function downloadStudioPreview() {
   await exportStudioSidePNG(studio.side);
-  showToast('Vista previa PNG descargada. Adjúntala en el DM de Instagram.');
+  showToast('Vista previa PNG descargada. Adjúntala en el chat de WhatsApp.');
 }
 
 function buildStudioSummaryText() {
@@ -982,18 +977,16 @@ function buildStudioSummaryText() {
   const frontInfo = studio.layers.front.map((l) => (l.type === 'text' ? `Texto "${l.text}"` : `Imagen (${l.name})`)).join(', ') || 'Sin capas';
   const backInfo = studio.layers.back.map((l) => (l.type === 'text' ? `Texto "${l.text}"` : `Imagen (${l.name})`)).join(', ') || 'Sin capas';
 
-  return `Hola ${state.settings.brand}, hice mi diseño en el estudio:\n• Nombre: ${name}\n• Contacto: ${contact}\n• Corte: ${studio.fit}\n• Color: ${studio.color.name}\n• Talla: ${size} | Cantidad: ${qty}\n• Frente: ${frontInfo}\n• Espalda: ${backInfo}\n• Notas: ${notes}\n\n(Te adjunto la imagen PNG descargada aquí en el DM)`;
+  return `Hola ${state.settings.brand}, hice mi diseño en el estudio:\n• Nombre: ${name}\n• Contacto: ${contact}\n• Corte: ${studio.fit}\n• Color: ${studio.color.name}\n• Talla: ${size} | Cantidad: ${qty}\n• Frente: ${frontInfo}\n• Espalda: ${backInfo}\n• Notas: ${notes}\n\n(Te adjunto la imagen PNG descargada aquí en WhatsApp)`;
 }
 
 async function submitCustomDesign(e) {
   e.preventDefault();
   const summary = buildStudioSummaryText();
-  const igUrl = getInstagramDMUrl();
-  const igUser = getInstagramUser();
+  const waUrl = getWhatsAppUrl(summary);
 
-  // Copiar resumen y abrir ventana de forma síncrona para evitar bloqueos en celular
-  const copyPromise = copyTextToClipboard(summary);
-  const igWin = window.open('about:blank', '_blank');
+  // Abrir ventana de forma síncrona para evitar bloqueos de popup en celular
+  const waWin = window.open('about:blank', '_blank');
 
   state.designs.unshift({
     id: `dsg-${Date.now()}`,
@@ -1021,33 +1014,28 @@ async function submitCustomDesign(e) {
     await exportStudioSidePNG(studio.side);
   }
 
-  const copied = await copyPromise;
-  showToast(
-    copied
-      ? `PNG descargado y resumen copiado. Pégalo y adjúntalo en el DM de @${igUser}.`
-      : `PNG descargado. Adjúntalo en el DM de @${igUser}.`
-  );
+  showToast('PNG descargado. Adjúntalo en el chat de WhatsApp que se abrió.');
 
-  if (igWin) {
-    igWin.location.href = igUrl;
+  if (waWin) {
+    waWin.location.href = waUrl;
   } else {
-    window.open(igUrl, '_blank', 'noopener,noreferrer');
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
   }
 }
 
-function sendStudioSummaryIG() {
-  openInstagramDM(buildStudioSummaryText());
+function sendStudioSummaryWhatsApp() {
+  openWhatsApp(buildStudioSummaryText());
 }
 
-// Alias de compatibilidad si index.html todavía llama sendStudioSummaryWhatsApp()
-function sendStudioSummaryWhatsApp() {
-  sendStudioSummaryIG();
+// Alias de compatibilidad si index.html todavía llama sendStudioSummaryIG()
+function sendStudioSummaryIG() {
+  sendStudioSummaryWhatsApp();
 }
 
 async function copyStudioSummaryIG() {
   const copied = await copyTextToClipboard(buildStudioSummaryText());
   if (copied) {
-    showToast(`Resumen copiado. Pégalo en DM de @${getInstagramUser()}.`);
+    showToast('Resumen copiado al portapapeles.');
   } else {
     showToast('No se pudo copiar automáticamente.', 'error');
   }
@@ -1502,8 +1490,10 @@ function closeInboxModal() {
 
 function openSettingsModal() {
   const brandEl = document.getElementById('cfg-brand');
+  const waEl = document.getElementById('cfg-whatsapp');
   const igEl = document.getElementById('cfg-instagram');
   if (brandEl) brandEl.value = state.settings.brand;
+  if (waEl) waEl.value = state.settings.whatsapp || DEFAULT_WHATSAPP;
   if (igEl) igEl.value = state.settings.instagram;
   document.getElementById('settings-modal')?.classList.remove('hidden');
 }
@@ -1515,8 +1505,14 @@ function closeSettingsModal() {
 function saveSettingsForm(e) {
   e.preventDefault();
   const brandEl = document.getElementById('cfg-brand');
+  const waEl = document.getElementById('cfg-whatsapp');
   const igEl = document.getElementById('cfg-instagram');
   state.settings.brand = brandEl?.value.trim() || 'POUBXSHIRT';
+  if (waEl) {
+    state.settings.whatsapp = cleanPhone(waEl.value) || DEFAULT_WHATSAPP;
+  } else if (!state.settings.whatsapp) {
+    state.settings.whatsapp = DEFAULT_WHATSAPP;
+  }
   state.settings.instagram = igEl?.value.replace(/^@/, '').trim() || DEFAULT_IG_USER;
   saveState(true);
   applySettingsToDOM();
@@ -1543,6 +1539,10 @@ function applySettingsToDOM() {
 /* =========================================================
    UTILIDADES
    ========================================================= */
+function cleanPhone(str) {
+  return String(str || '').replace(/\D/g, '');
+}
+
 function escapeHtml(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
@@ -1609,7 +1609,7 @@ function escapeHtml(str) {
       // No pisar cambios locales que aún no se han publicado
       if (empty || store.get(DIRTY)) return null;
       return cleanPublic({
-        settings: { brand: 'POUBXSHIRT', instagram: DEFAULT_IG_USER, ...data.settings },
+        settings: { brand: 'POUBXSHIRT', whatsapp: DEFAULT_WHATSAPP, instagram: DEFAULT_IG_USER, ...data.settings },
         hero: { logoData: '', logoInvert: true, logoSize: 340, bgData: '', bannerOriginals: '', bannerCustom: '', ...data.hero },
         products: data.products,
         designs: state.designs,
