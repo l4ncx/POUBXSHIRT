@@ -46,8 +46,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="icon" href="data:," />
-  <!-- Hoja de estilos propia (animaciones, textura, lienzo y scrollbars) -->
-  <link rel="stylesheet" href="styles.css" />
+  <!-- Hoja de estilos propia (animaciones, textura, lienzo, carrusel y scrollbars) -->
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 
 <!-- =========================================================
@@ -67,7 +67,7 @@
   <input type="file" id="hidden-banner-input" accept="image/*" class="hidden" onchange="handleSectionBannerFile(event)" />
 
   <!-- =========================================================
-       1. NAVBAR (BARRA DE NAVEGACIÓN SUPERIOR FIJA)
+1. NAVBAR (BARRA DE NAVEGACIÓN SUPERIOR FIJA)
        ========================================================= -->
   <header class="sticky top-0 z-40 bg-obsidian/90 backdrop-blur-md border-b border-steel">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -113,7 +113,7 @@
   </header>
 
   <!-- =========================================================
-       2. BARRA DE ADMINISTRADOR (SOLO VISIBLE AL INICIAR SESIÓN)
+2. BARRA DE ADMINISTRADOR (SOLO VISIBLE AL INICIAR SESIÓN)
        ========================================================= -->
   <div id="admin-top-bar" class="hidden sticky top-16 z-30 bg-[#141418]/95 backdrop-blur-md border-b border-bone/30 shadow-xl">
     <!-- Fila superior: estado, contadores y botones principales de admin -->
@@ -165,7 +165,7 @@
   </div>
 
   <!-- =========================================================
-       3. CINTA ANIMADA (MARQUEE) — SE LLENA DESDE app.js
+3. CINTA ANIMADA (MARQUEE) — SE LLENA DESDE app.js
        ========================================================= -->
   <div class="bg-surface border-b border-steel overflow-hidden py-2 marquee-container select-none">
     <div id="marquee-track" class="marquee-track font-mono text-[11px] uppercase tracking-[0.22em] text-muted"></div>
@@ -177,7 +177,7 @@
   <main class="flex-1 relative z-10">
 
     <!-- =======================================================
-         4. SECCIÓN HERO / PORTADA PRINCIPAL
+4. SECCIÓN HERO / PORTADA PRINCIPAL
          ======================================================= -->
     <section
       id="inicio"
@@ -273,7 +273,7 @@
     </section>
 
     <!-- =======================================================
-         5. BARRA DE FILTROS, BÚSQUEDA Y ORDEN DEL CATÁLOGO
+5. BARRA DE FILTROS, BÚSQUEDA Y ORDEN DEL CATÁLOGO
          ======================================================= -->
     <section id="catalogo" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-2" aria-label="Filtros del catálogo">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-steel">
@@ -302,7 +302,7 @@
     </section>
 
     <!-- =======================================================
-         6. SECCIÓN 01 / POUB ORIGINALS
+6. SECCIÓN 01 / POUB ORIGINALS
          ======================================================= -->
     <section id="originals" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 scroll-mt-24">
       <!-- Espacio donde se muestra el banner de Originals si el admin sube uno -->
@@ -329,7 +329,7 @@
     </section>
 
     <!-- =======================================================
-         7. SECCIÓN 02 / POUB CUSTOM
+7. SECCIÓN 02 / POUB CUSTOM
          ======================================================= -->
     <section id="custom" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-steel scroll-mt-24">
       <!-- Espacio donde se muestra el banner de Custom si el admin sube uno -->
@@ -359,7 +359,7 @@
     </section>
 
     <!-- =======================================================
-         8. SECCIÓN 03 / ESTUDIO INTERACTIVO ("CREA TU DISEÑO")
+8. SECCIÓN 03 / ESTUDIO INTERACTIVO ("CREA TU DISEÑO")
          ======================================================= -->
     <section id="crea-tu-diseno" class="border-t border-steel bg-surface/40 py-16 scroll-mt-20">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -679,7 +679,7 @@
   </main>
 
   <!-- =========================================================
-       9. FOOTER (PIE DE PÁGINA, ENLACE INSTAGRAM Y ACCESO ADMIN)
+9. FOOTER (PIE DE PÁGINA, ENLACE INSTAGRAM Y ACCESO ADMIN)
        ========================================================= -->
   <footer class="border-t border-steel bg-surface/60 relative z-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -717,7 +717,7 @@
   </footer>
 
   <!-- =========================================================
-       10. MODALES (VENTANAS EMERGENTES DEL MODO ADMINISTRADOR)
+10. MODALES (VENTANAS EMERGENTES DEL MODO ADMINISTRADOR)
        ========================================================= -->
 
   <!-- MODAL 10A: INICIO DE SESIÓN DE ADMINISTRADOR -->
@@ -816,45 +816,31 @@
         <!-- ID interno de la prenda (vacío cuando es nueva) -->
         <input type="hidden" id="prod-id" />
 
-        <!-- Carga de imágenes: Frente y Espalda (archivo local o URL) -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <!-- Imagen Frente -->
-          <div class="p-4 rounded-xl bg-card border border-steel space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="font-mono text-xs font-semibold uppercase text-bone">Imagen Frente</span>
-              <button type="button" onclick="clearModalImage('front')" class="font-mono text-[11px] text-muted hover:text-red-400">Eliminar</button>
+        <!-- Galería múltiple de fotos de la camisa (deslizable en el catálogo) -->
+        <div class="p-4 rounded-xl bg-card border border-steel space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-mono text-xs font-semibold uppercase text-bone block">Fotos de la camisa (Galería deslizable)</span>
+              <span class="font-mono text-[10px] text-muted">Sube todas las fotos que quieras. La #1 será la portada y el cliente deslizará hacia los lados para ver las demás.</span>
             </div>
-            <div id="preview-front-box" class="aspect-[4/5] rounded-lg border border-steel overflow-hidden flex items-center justify-center" style="background-color:#18181c">
-              <img id="preview-front-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" class="hidden w-full h-full object-contain" alt="Vista previa frente" />
-              <span id="preview-front-empty" class="font-mono text-[11px] text-muted/70 text-center px-4">Sin imagen frente</span>
-            </div>
-            <label class="block w-full text-center cursor-pointer py-2 px-3 rounded-lg bg-bone text-obsidian font-mono text-xs font-bold uppercase hover:bg-white">
-              Subir Imagen Frente
-              <input type="file" accept=".jpg,.jpeg,.png,.webp,image/*" class="hidden" onchange="handleModalFileChange(event, 'front')" />
-            </label>
-            <div class="flex gap-2">
-              <input type="text" id="input-front-url" aria-label="URL de imagen frente" placeholder="O pega URL..." class="flex-1 px-3 py-2 rounded-lg bg-surface border border-steel text-xs font-mono text-bone focus:outline-none focus:border-bone" />
-              <button type="button" onclick="applyModalImageUrl('front')" class="px-3 py-2 rounded-lg border border-steel bg-surface hover:border-bone font-mono text-xs text-bone">Usar</button>
+            <div class="flex items-center gap-3">
+              <span id="modal-gallery-count" class="font-mono text-[11px] text-bone px-2 py-0.5 rounded bg-surface border border-steel">0 fotos</span>
+              <button type="button" onclick="clearModalGallery()" class="font-mono text-[11px] text-muted hover:text-red-400">Vaciar todas</button>
             </div>
           </div>
 
-          <!-- Imagen Espalda -->
-          <div class="p-4 rounded-xl bg-card border border-steel space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="font-mono text-xs font-semibold uppercase text-bone">Imagen Espalda (Opcional)</span>
-              <button type="button" onclick="clearModalImage('back')" class="font-mono text-[11px] text-muted hover:text-red-400">Eliminar</button>
-            </div>
-            <div id="preview-back-box" class="aspect-[4/5] rounded-lg border border-steel overflow-hidden flex items-center justify-center" style="background-color:#18181c">
-              <img id="preview-back-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" class="hidden w-full h-full object-contain" alt="Vista previa espalda" />
-              <span id="preview-back-empty" class="font-mono text-[11px] text-muted/70 text-center px-4">Sin imagen espalda</span>
-            </div>
-            <label class="block w-full text-center cursor-pointer py-2 px-3 rounded-lg border border-bone/50 bg-surface text-bone font-mono text-xs font-semibold uppercase hover:bg-obsidian">
-              Subir Imagen Espalda
-              <input type="file" accept=".jpg,.jpeg,.png,.webp,image/*" class="hidden" onchange="handleModalFileChange(event, 'back')" />
+          <!-- Rejilla de vista previa de fotos cargadas (se llena desde app.js) -->
+          <div id="modal-gallery-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+
+          <!-- Botón para subir una o varias fotos a la vez + campo para agregar por URL -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <label class="flex items-center justify-center gap-2 cursor-pointer py-2.5 px-4 rounded-lg bg-bone text-obsidian font-mono text-xs font-bold uppercase hover:bg-white transition-colors">
+              <span>+ Subir una o varias fotos</span>
+              <input type="file" id="input-gallery-files" accept=".jpg,.jpeg,.png,.webp,image/*" multiple class="hidden" onchange="handleModalGalleryFiles(event)" />
             </label>
             <div class="flex gap-2">
-              <input type="text" id="input-back-url" aria-label="URL de imagen espalda" placeholder="O pega URL..." class="flex-1 px-3 py-2 rounded-lg bg-surface border border-steel text-xs font-mono text-bone focus:outline-none focus:border-bone" />
-              <button type="button" onclick="applyModalImageUrl('back')" class="px-3 py-2 rounded-lg border border-steel bg-surface hover:border-bone font-mono text-xs text-bone">Usar</button>
+              <input type="text" id="input-gallery-url" aria-label="Agregar foto por URL" placeholder="O pega URL de imagen..." class="flex-1 px-3 py-2 rounded-lg bg-surface border border-steel text-xs font-mono text-bone focus:outline-none focus:border-bone" />
+              <button type="button" onclick="addModalGalleryUrl()" class="px-3.5 py-2 rounded-lg border border-steel bg-surface hover:border-bone font-mono text-xs text-bone uppercase">Agregar</button>
             </div>
           </div>
         </div>
@@ -983,9 +969,9 @@
   </div>
 
   <!-- =========================================================
-       11. CONEXIÓN AL ARCHIVO DE LÓGICA JAVASCRIPT (app.js)
-       Nota: cambia ?v=8 a ?v=9 cuando quieras forzar recarga sin caché
+11. CONEXIÓN AL ARCHIVO DE LÓGICA JAVASCRIPT (app.js)
+       Nota: cambia ?v=10 a ?v=11 cuando quieras forzar recarga sin caché
        ========================================================= -->
-  <script src="app.js?v=9" defer></script>
+  <script src="app.js?v=10" defer></script>
 </body>
 </html>
