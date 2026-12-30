@@ -100,6 +100,22 @@ body {
   transition: opacity 0.25s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Carrusel deslizable en tarjetas del catálogo */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.card-carousel {
+  touch-action: pan-x pan-y;
+}
+.card-carousel > * {
+  scroll-snap-stop: always;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .marquee-track,
   .modal-panel {
