@@ -33,6 +33,7 @@ const DEFAULT_PRODUCTS = [
     badge: 'DROP 01',
     description: 'Algodón 240g corte oversize con cuello grueso.',
     sizes: ['S', 'M', 'L', 'XL'],
+    images: [],
     imgFront: '',
     imgBack: '',
     fit: 'contain',
@@ -48,6 +49,7 @@ const DEFAULT_PRODUCTS = [
     badge: '240G',
     description: 'Serigrafía frontal y espalda en alto contraste.',
     sizes: ['M', 'L', 'XL'],
+    images: [],
     imgFront: '',
     imgBack: '',
     fit: 'contain',
@@ -63,6 +65,7 @@ const DEFAULT_PRODUCTS = [
     badge: '1 OF 1',
     description: 'Lavado en ácido artesanal. Pieza única irrepetible.',
     sizes: ['L', 'XL'],
+    images: [],
     imgFront: '',
     imgBack: '',
     fit: 'contain',
@@ -78,6 +81,7 @@ const DEFAULT_PRODUCTS = [
     badge: 'LIMITED',
     description: 'Intervenida a mano con desgaste sutil en bastilla.',
     sizes: ['M', 'L'],
+    images: [],
     imgFront: '',
     imgBack: '',
     fit: 'contain',
@@ -94,9 +98,9 @@ let isAdmin = false;
 let isEditMode = false;
 let showEmptyInPreview = false;
 let currentBannerTarget = null;
-let modalFrontData = '';
-let modalBackData = '';
+let modalGallery = [];
 let modalSelectedSizes = ['S', 'M', 'L', 'XL'];
+const selectedCardSizes = {};
 let adminSessionKey =
   sessionStorage.getItem('poub_admin_key') ||
   localStorage.getItem('poub_admin_key') ||
@@ -113,6 +117,17 @@ let studio = {
 };
 
 let dragState = null;
+
+// Obtiene todas las fotos de un producto (compatible con productos viejos de imgFront/imgBack)
+function getProductImages(p) {
+  if (!p) return [];
+  if (Array.isArray(p.images) && p.images.length) {
+    return p.images.filter((src) => typeof src === 'string' && src.trim() && src !== EMPTY_IMG_SRC);
+  }
+  return [p.imgFront, p.imgBack].filter(
+    (src) => typeof src === 'string' && src.trim() && src !== EMPTY_IMG_SRC
+  );
+}
 
 function loadState() {
   try {
@@ -158,7 +173,7 @@ function containsBase64Images(publicPayload) {
     isBase64(publicPayload.hero?.bannerOriginals) ||
     isBase64(publicPayload.hero?.bannerCustom);
   const prodHasBase64 = (publicPayload.products || []).some(
-    (p) => isBase64(p.imgFront) || isBase64(p.imgBack)
+    (p) => isBase64(p.imgFront) || isBase64(p.imgBack) || (Array.isArray(p.images) && p.images.some(isBase64))
   );
   return heroHasBase64 || prodHasBase64;
 }
@@ -171,7 +186,6 @@ async function loadRemoteState() {
     const data = await res.json();
     if (!data || !Array.isArray(data.products)) return null;
 
-    // Si la tabla en Supabase todavía tiene el registro inicial vacío, no borra el catálogo local
     const isUninitialized =
       data.products.length === 0 &&
       Object.keys(data.settings || {}).length === 0 &&
@@ -195,7 +209,6 @@ async function loadRemoteState() {
         ...(data.hero || {}),
       },
       products: data.products,
-      // designs nunca se carga ni se expone desde un JSON público
       designs: Array.isArray(state.designs) ? state.designs : [],
     };
   } catch (e) {
@@ -210,7 +223,6 @@ async function saveRemoteState(nextState) {
     return false;
   }
 
-  // Solo enviamos catálogo, portada y ajustes públicos; NUNCA designs (datos de clientes)
   const publicPayload = {
     settings: nextState.settings,
     hero: nextState.hero,
@@ -226,7 +238,6 @@ async function saveRemoteState(nextState) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        // La validación real de permisos ocurre en la Edge Function de Supabase
         'X-Admin-Key': adminSessionKey || '',
       },
       body: JSON.stringify(publicPayload),
@@ -412,7 +423,7 @@ function showToast(msg, type = 'info') {
 }
 
 /* =========================================================
-   CATÁLOGO: FILTROS, BÚSQUEDA Y RENDER
+   CATÁLOGO: FILTROS, BÚSQUEDA, CARRUSEL DESLIZABLE Y TALLAS
    ========================================================= */
 function setCatalogFilter(cat) {
   filterCategory = cat;
@@ -427,6 +438,45 @@ function handleSearchInput(val) {
 function setSortFilter(val) {
   sortMode = val;
   renderCatalog();
+}
+
+function selectCardSize(id, size) {
+  selectedCardSizes[id] = size;
+  const wrap = document.getElementById(`card-sizes-${id}`);
+  if (!wrap) return;
+  wrap.querySelectorAll('button[data-size]').forEach((btn) => {
+    const active = btn.dataset.size === size;
+    btn.className = `px-2 py-0.5 rounded border text-[10px] font-mono transition-colors ${
+      active
+        ? 'bg-bone text-obsidian border-bone font-bold'
+        : 'border-steel text-muted hover:border-bone hover:text-bone'
+    }`;
+  });
+}
+
+function handleCardCarouselScroll(id, track) {
+  if (!track || !track.clientWidth) return;
+  const idx = Math.round(track.scrollLeft / track.clientWidth);
+  const dots = document.querySelectorAll(`#card-dots-${id} button[data-slide]`);
+  dots.forEach((dot, i) => {
+    const active = i === idx;
+    dot.className = `h-1.5 rounded-full transition-all ${
+      active ? 'w-4 bg-bone' : 'w-1.5 bg-bone/40 hover:bg-bone/70'
+    }`;
+  });
+  const counter = document.getElementById(`card-counter-${id}`);
+  if (counter && dots.length) {
+    counter.textContent = `${Math.min(idx + 1, dots.length)}/${dots.length}`;
+  }
+}
+
+function scrollCardCarouselTo(id, index) {
+  const track = document.getElementById(`card-carousel-${id}`);
+  if (!track) return;
+  track.scrollTo({
+    left: track.clientWidth * index,
+    behavior: 'smooth',
+  });
 }
 
 function renderCatalog() {
@@ -475,24 +525,68 @@ function renderSectionGrid(category, gridId, countId) {
 }
 
 function renderProductCardHTML(p) {
-  const hasFront = Boolean(p.imgFront);
-  const hasBack = Boolean(p.imgBack);
-  const mainSrc = p.imgFront || p.imgBack;
+  const images = getProductImages(p);
+  const hasMultiple = images.length > 1;
+  const fitClass = p.fit === 'cover' ? 'object-cover' : 'object-contain';
 
   const badgeHTML = p.badge
-    ? `<span class="absolute top-3 left-3 z-10 px-2 py-0.5 rounded bg-obsidian/85 border border-steel font-mono text-[10px] uppercase tracking-wider text-bone">${escapeHtml(p.badge)}</span>`
+    ? `<span class="absolute top-3 left-3 z-10 px-2 py-0.5 rounded bg-obsidian/85 border border-steel font-mono text-[10px] uppercase tracking-wider text-bone pointer-events-none">${escapeHtml(p.badge)}</span>`
     : '';
 
-  const sideToggleHTML =
-    hasFront && hasBack
-      ? `<button type="button" onclick="toggleCardSide('${p.id}', this)" data-side="front"
-           class="absolute bottom-3 right-3 z-10 px-2.5 py-1 rounded-md bg-obsidian/85 border border-steel hover:border-bone font-mono text-[10px] uppercase tracking-wider text-bone transition-colors">
-           Ver espalda
-         </button>`
-      : '';
+  const counterHTML = hasMultiple
+    ? `<span id="card-counter-${p.id}" class="absolute top-3 right-3 z-10 px-2 py-0.5 rounded bg-obsidian/80 border border-steel/80 font-mono text-[10px] text-bone pointer-events-none">1/${images.length}</span>`
+    : '';
 
-  const sizesHTML = (p.sizes || [])
-    .map((s) => `<span class="px-1.5 py-0.5 rounded border border-steel text-[10px] font-mono text-muted">${escapeHtml(s)}</span>`)
+  const dotsHTML = hasMultiple
+    ? `<div id="card-dots-${p.id}" class="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 px-2 py-1 rounded-full bg-obsidian/70 backdrop-blur-sm border border-steel/60">
+         ${images
+           .map(
+             (_, idx) => `
+               <button type="button" data-slide="${idx}" onclick="scrollCardCarouselTo('${p.id}', ${idx})" aria-label="Ver foto ${idx + 1}"
+                 class="h-1.5 rounded-full transition-all ${idx === 0 ? 'w-4 bg-bone' : 'w-1.5 bg-bone/40 hover:bg-bone/70'}">
+               </button>`
+           )
+           .join('')}
+       </div>`
+    : '';
+
+  const mediaHTML = images.length
+    ? `<div
+         id="card-carousel-${p.id}"
+         class="card-carousel flex w-full h-full overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar"
+         onscroll="handleCardCarouselScroll('${p.id}', this)"
+       >
+         ${images
+           .map(
+             (src, idx) => `
+               <div class="w-full h-full shrink-0 snap-center flex items-center justify-center">
+                 <img src="${src}" alt="${escapeHtml(p.name)} — foto ${idx + 1}" loading="lazy" draggable="false" class="w-full h-full ${fitClass} select-none" />
+               </div>`
+           )
+           .join('')}
+       </div>`
+    : `<div class="text-center px-4 font-mono text-[11px] text-muted/60">
+         <div class="text-2xl mb-1 opacity-40">👕</div>
+         <div>${p.blank ? 'Cuadro vacío' : escapeHtml(p.code)}</div>
+       </div>`;
+
+  const sizes = p.sizes || [];
+  const currentSize =
+    selectedCardSizes[p.id] && sizes.includes(selectedCardSizes[p.id])
+      ? selectedCardSizes[p.id]
+      : sizes[0] || '';
+  if (currentSize) selectedCardSizes[p.id] = currentSize;
+
+  const sizesHTML = sizes
+    .map((s) => {
+      const active = s === currentSize;
+      return `<button type="button" data-size="${escapeHtml(s)}" onclick="selectCardSize('${p.id}', '${escapeHtml(s)}')"
+        class="px-2 py-0.5 rounded border text-[10px] font-mono transition-colors ${
+          active
+            ? 'bg-bone text-obsidian border-bone font-bold'
+            : 'border-steel text-muted hover:border-bone hover:text-bone'
+        }">${escapeHtml(s)}</button>`;
+    })
     .join('');
 
   const editBtns = isEditMode
@@ -503,15 +597,9 @@ function renderProductCardHTML(p) {
     <article id="card-${p.id}" class="group rounded-2xl bg-card border border-steel overflow-hidden flex flex-col transition-all hover:border-bone/50">
       <div class="relative aspect-[4/5] overflow-hidden flex items-center justify-center" style="background-color:${p.bg || '#18181c'}">
         ${badgeHTML}
-        ${sideToggleHTML}
-        ${
-          mainSrc
-            ? `<img id="card-img-${p.id}" src="${mainSrc}" alt="${escapeHtml(p.name)}" class="w-full h-full object-${p.fit || 'contain'} img-layer group-hover:scale-105" />`
-            : `<div class="text-center px-4 font-mono text-[11px] text-muted/60">
-                 <div class="text-2xl mb-1 opacity-40">👕</div>
-                 <div>${p.blank ? 'Cuadro vacío' : escapeHtml(p.code)}</div>
-               </div>`
-        }
+        ${counterHTML}
+        ${mediaHTML}
+        ${dotsHTML}
       </div>
       <div class="p-4 flex-1 flex flex-col gap-2.5">
         <div class="flex items-start justify-between gap-2">
@@ -522,7 +610,7 @@ function renderProductCardHTML(p) {
           <span class="font-mono text-sm font-bold text-bone shrink-0">$${Number(p.price || 0).toLocaleString('es-MX')}</span>
         </div>
         ${p.description ? `<p class="text-xs text-muted line-clamp-2">${escapeHtml(p.description)}</p>` : ''}
-        <div class="flex flex-wrap gap-1 mt-auto pt-1">${sizesHTML}</div>
+        <div id="card-sizes-${p.id}" class="flex flex-wrap gap-1 mt-auto pt-1">${sizesHTML}</div>
         <div class="pt-2 flex flex-col gap-2">
           <button type="button" onclick="orderProductWhatsApp('${p.id}')" class="w-full py-2.5 rounded-lg bg-bone text-obsidian font-mono text-[11px] font-bold uppercase tracking-wider hover:bg-white transition-colors">
             Pedir por WhatsApp
@@ -534,21 +622,11 @@ function renderProductCardHTML(p) {
   `;
 }
 
-function toggleCardSide(id, btn) {
-  const p = state.products.find((item) => item.id === id);
-  const img = document.getElementById(`card-img-${id}`);
-  if (!p || !img || !p.imgFront || !p.imgBack) return;
-
-  const showingBack = btn.dataset.side === 'back';
-  img.src = showingBack ? p.imgFront : p.imgBack;
-  btn.dataset.side = showingBack ? 'front' : 'back';
-  btn.textContent = showingBack ? 'Ver espalda' : 'Ver frente';
-}
-
 function orderProductWhatsApp(id) {
   const p = state.products.find((item) => item.id === id);
   if (!p) return;
-  const text = `Hola ${state.settings.brand}, me interesa esta prenda:\n• Prenda: ${p.name}\n• SKU: ${p.code}\n• Precio: $${p.price} MXN\n• Tallas disponibles: ${(p.sizes || []).join(', ')}\n¿Tienes disponibilidad?`;
+  const chosenSize = selectedCardSizes[id] || (p.sizes || [])[0] || 'Por confirmar';
+  const text = `Hola ${state.settings.brand}, me interesa esta prenda:\n• Prenda: ${p.name}\n• SKU: ${p.code}\n• Talla elegida: ${chosenSize}\n• Precio: $${p.price} MXN\n¿Tienes disponibilidad?`;
   openWhatsApp(text);
 }
 
@@ -883,11 +961,9 @@ async function exportStudioSidePNG(side) {
   canvas.height = 1120;
   const ctx = canvas.getContext('2d');
 
-  // Fondo
   ctx.fillStyle = '#08080a';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Clonar el SVG y dejar únicamente el cuello del lado a exportar
   const svgEl = document.getElementById('studio-shirt-svg');
   const svgClone = svgEl.cloneNode(true);
   const collarFront = svgClone.querySelector('#shirt-collar-front');
@@ -918,7 +994,6 @@ async function exportStudioSidePNG(side) {
     img.src = svgUrl;
   });
 
-  // Zona de impresión (29%, 23%, 42%, 56%)
   const zx = 1000 * 0.29;
   const zy = 1120 * 0.23;
   const zw = 1000 * 0.42;
@@ -985,7 +1060,6 @@ async function submitCustomDesign(e) {
   const summary = buildStudioSummaryText();
   const waUrl = getWhatsAppUrl(summary);
 
-  // Abrir ventana de forma síncrona para evitar bloqueos de popup en celular
   const waWin = window.open('about:blank', '_blank');
 
   state.designs.unshift({
@@ -996,7 +1070,6 @@ async function submitCustomDesign(e) {
     summary,
   });
 
-  // Guardar solo en localStorage; nunca subir datos de clientes al estado remoto público
   saveState(false);
   updateAdminCounters();
 
@@ -1027,7 +1100,6 @@ function sendStudioSummaryWhatsApp() {
   openWhatsApp(buildStudioSummaryText());
 }
 
-// Alias de compatibilidad si index.html todavía llama sendStudioSummaryIG()
 function sendStudioSummaryIG() {
   sendStudioSummaryWhatsApp();
 }
@@ -1042,7 +1114,7 @@ async function copyStudioSummaryIG() {
 }
 
 /* =========================================================
-   ADMIN: ACCESO, PRODUCTOS, CUADROS, HERO Y AJUSTES
+   ADMIN: ACCESO, PRODUCTOS (GALERÍA MÚLTIPLE), CUADROS Y HERO
    ========================================================= */
 function openAdminLoginModal() {
   document.getElementById('admin-login-error')?.classList.add('hidden');
@@ -1062,26 +1134,9 @@ function toggleAdminCodeVisibility() {
   document.getElementById('eye-icon-hide').classList.toggle('hidden', !isPass);
 }
 
+// Sobrescrita por el bloque de Supabase al final del archivo
 function handleAdminCodeSubmit(e) {
   e.preventDefault();
-  const code = document.getElementById('admin-code-input').value.trim();
-  const err = document.getElementById('admin-login-error');
-  if (code !== ADMIN_CODE) {
-    err.textContent = 'Código incorrecto.';
-    err.classList.remove('hidden');
-    return;
-  }
-  const remember = document.getElementById('admin-remember-checkbox').checked;
-  adminSessionKey = code;
-  sessionStorage.setItem('poub_admin', '1');
-  sessionStorage.setItem('poub_admin_key', code);
-  if (remember) {
-    localStorage.setItem('poub_admin_remember', '1');
-    localStorage.setItem('poub_admin_key', code);
-  }
-  document.getElementById('admin-code-input').value = '';
-  closeAdminLoginModal();
-  activateAdminSession(true);
 }
 
 function activateAdminSession(notify = true) {
@@ -1147,6 +1202,7 @@ function addBlankCard(category, skipSave = false) {
     badge: '',
     description: '',
     sizes: ['S', 'M', 'L', 'XL'],
+    images: [],
     imgFront: '',
     imgBack: '',
     fit: 'contain',
@@ -1199,14 +1255,14 @@ function openProductModal(id = null, defaultCategory = 'Originals') {
   document.getElementById('prod-fit').value = p ? p.fit : 'contain';
   document.getElementById('prod-bg').value = p ? p.bg : '#18181c';
 
-  modalFrontData = p?.imgFront || '';
-  modalBackData = p?.imgBack || '';
-  document.getElementById('input-front-url').value = modalFrontData.startsWith('http') ? modalFrontData : '';
-  document.getElementById('input-back-url').value = modalBackData.startsWith('http') ? modalBackData : '';
+  const urlInput = document.getElementById('input-gallery-url');
+  if (urlInput) urlInput.value = '';
+
+  modalGallery = p ? [...getProductImages(p)] : [];
   modalSelectedSizes = p?.sizes ? [...p.sizes] : ['S', 'M', 'L', 'XL'];
 
   document.getElementById('btn-delete-product').classList.toggle('hidden', !p);
-  renderModalPreviews();
+  renderModalGallery();
   renderModalSizeChips();
   document.getElementById('product-modal')?.classList.remove('hidden');
 }
@@ -1233,68 +1289,104 @@ function toggleModalSize(size) {
   renderModalSizeChips();
 }
 
-function renderModalPreviews() {
-  const fit = document.getElementById('prod-fit').value;
-  const bg = document.getElementById('prod-bg').value;
+function renderModalGallery() {
+  const listEl = document.getElementById('modal-gallery-list');
+  const countEl = document.getElementById('modal-gallery-count');
+  const fit = document.getElementById('prod-fit')?.value || 'contain';
+  const bg = document.getElementById('prod-bg')?.value || '#18181c';
+  const fitClass = fit === 'cover' ? 'object-cover' : 'object-contain';
 
-  const updateBox = (side, src) => {
-    const box = document.getElementById(`preview-${side}-box`);
-    const img = document.getElementById(`preview-${side}-img`);
-    const empty = document.getElementById(`preview-${side}-empty`);
-    box.style.backgroundColor = bg;
-    img.className = `${src ? '' : 'hidden '}w-full h-full object-${fit}`;
-    img.src = src || EMPTY_IMG_SRC;
-    empty.classList.toggle('hidden', Boolean(src));
-  };
-  updateBox('front', modalFrontData);
-  updateBox('back', modalBackData);
+  if (countEl) {
+    countEl.textContent = `${modalGallery.length} ${modalGallery.length === 1 ? 'foto' : 'fotos'}`;
+  }
+  if (!listEl) return;
+
+  if (!modalGallery.length) {
+    listEl.innerHTML = `
+      <div class="col-span-full py-8 px-4 rounded-xl border border-dashed border-steel bg-surface/50 text-center font-mono text-[11px] text-muted">
+        Sin fotos cargadas todavía. Sube una o varias fotos con el botón de abajo.
+      </div>`;
+    return;
+  }
+
+  listEl.innerHTML = modalGallery
+    .map(
+      (src, idx) => `
+      <div class="rounded-xl border border-steel bg-surface overflow-hidden flex flex-col">
+        <div class="relative aspect-[4/5] flex items-center justify-center overflow-hidden" style="background-color:${bg}">
+          <span class="absolute top-1.5 left-1.5 z-10 px-1.5 py-0.5 rounded bg-obsidian/85 border border-steel font-mono text-[9px] uppercase text-bone">
+            ${idx === 0 ? '#1 Portada' : `#${idx + 1}`}
+          </span>
+          <img src="${src}" alt="Foto ${idx + 1}" class="w-full h-full ${fitClass}" />
+        </div>
+        <div class="p-1.5 flex items-center justify-between gap-1 border-t border-steel bg-obsidian/60 font-mono text-[10px]">
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="moveModalGalleryItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded border border-steel text-bone hover:border-bone disabled:opacity-30" title="Mover izquierda">←</button>
+            <button type="button" onclick="moveModalGalleryItem(${idx}, 1)" ${idx === modalGallery.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded border border-steel text-bone hover:border-bone disabled:opacity-30" title="Mover derecha">→</button>
+          </div>
+          <button type="button" onclick="removeModalGalleryItem(${idx})" class="px-1.5 py-0.5 rounded border border-red-500/40 text-red-400 hover:bg-red-500/10" title="Quitar foto">✕</button>
+        </div>
+      </div>`
+    )
+    .join('');
 }
 
 function updateModalPreviewStyle() {
-  renderModalPreviews();
+  renderModalGallery();
 }
 
-async function handleModalFileChange(e, side) {
-  const file = e.target.files?.[0];
+async function handleModalGalleryFiles(e) {
+  const files = Array.from(e.target.files || []);
   e.target.value = '';
-  if (!file) return;
+  if (!files.length) return;
 
-  const url = await uploadAdminImage(file);
-  if (!url) return;
-
-  if (side === 'front') {
-    modalFrontData = url;
-    document.getElementById('input-front-url').value = url;
-  } else {
-    modalBackData = url;
-    document.getElementById('input-back-url').value = url;
+  let uploadedCount = 0;
+  for (const file of files) {
+    const url = await uploadAdminImage(file);
+    if (url) {
+      modalGallery.push(url);
+      uploadedCount++;
+      renderModalGallery();
+    }
   }
-  renderModalPreviews();
+  if (uploadedCount > 1) {
+    showToast(`${uploadedCount} fotos agregadas a la galería.`);
+  }
 }
 
-function applyModalImageUrl(side) {
-  const val = document.getElementById(`input-${side}-url`).value.trim();
+function addModalGalleryUrl() {
+  const input = document.getElementById('input-gallery-url');
+  const val = (input?.value || '').trim();
   if (!val) return showToast('Pega primero un enlace de imagen.', 'error');
-  if (side === 'front') modalFrontData = val;
-  else modalBackData = val;
-  renderModalPreviews();
-  showToast('Enlace de imagen aplicado.');
+  modalGallery.push(val);
+  input.value = '';
+  renderModalGallery();
+  showToast('Foto agregada por URL.');
 }
 
-function clearModalImage(side) {
-  if (side === 'front') {
-    modalFrontData = '';
-    document.getElementById('input-front-url').value = '';
-  } else {
-    modalBackData = '';
-    document.getElementById('input-back-url').value = '';
-  }
-  renderModalPreviews();
+function moveModalGalleryItem(idx, delta) {
+  const nextIdx = idx + delta;
+  if (nextIdx < 0 || nextIdx >= modalGallery.length) return;
+  const [item] = modalGallery.splice(idx, 1);
+  modalGallery.splice(nextIdx, 0, item);
+  renderModalGallery();
+}
+
+function removeModalGalleryItem(idx) {
+  modalGallery.splice(idx, 1);
+  renderModalGallery();
+}
+
+function clearModalGallery() {
+  if (!modalGallery.length) return;
+  modalGallery = [];
+  renderModalGallery();
 }
 
 function saveProductForm(e) {
   e.preventDefault();
   const id = document.getElementById('prod-id').value;
+  const cleanGallery = [...modalGallery];
   const data = {
     id: id || `prod-${Date.now()}`,
     name: document.getElementById('prod-name').value.trim(),
@@ -1304,8 +1396,9 @@ function saveProductForm(e) {
     badge: document.getElementById('prod-badge').value,
     description: document.getElementById('prod-description').value.trim(),
     sizes: [...modalSelectedSizes],
-    imgFront: modalFrontData,
-    imgBack: modalBackData,
+    images: cleanGallery,
+    imgFront: cleanGallery[0] || '',
+    imgBack: cleanGallery[1] || '',
     fit: document.getElementById('prod-fit').value,
     bg: document.getElementById('prod-bg').value,
     blank: false,
@@ -1552,7 +1645,9 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-/* POUBXSHIRT: correcciones. Cargar DESPUÉS de app.js (ambos con defer). */
+/* =========================================================
+   CONEXIÓN SEGURA CON SUPABASE (VALIDACIÓN Y STORAGE)
+   ========================================================= */
 (() => {
   const DIRTY = 'poubxshirt_unpublished';
   const store = {
@@ -1693,100 +1788,4 @@ function escapeHtml(str) {
       button.disabled = false;
     }
   };
-})();
-/* =========================================================
-   SELECTOR DE TALLAS EN TARJETAS DEL CATÁLOGO
-   ========================================================= */
-(() => {
-  const selectedCardSizes = {};
-
-  window.selectCardSize = function (id, size) {
-    selectedCardSizes[id] = size;
-    renderCatalog();
-  };
-
-  renderProductCardHTML = function (p) {
-    const hasFront = Boolean(p.imgFront);
-    const hasBack = Boolean(p.imgBack);
-    const mainSrc = p.imgFront || p.imgBack;
-
-    const badgeHTML = p.badge
-      ? `<span class="absolute top-3 left-3 z-10 px-2 py-0.5 rounded bg-obsidian/85 border border-steel font-mono text-[10px] uppercase tracking-wider text-bone">${escapeHtml(p.badge)}</span>`
-      : '';
-
-    const sideToggleHTML =
-      hasFront && hasBack
-        ? `<button type="button" onclick="toggleCardSide('${p.id}', this)" data-side="front"
-             class="absolute bottom-3 right-3 z-10 px-2.5 py-1 rounded-md bg-obsidian/85 border border-steel hover:border-bone font-mono text-[10px] uppercase tracking-wider text-bone transition-colors">
-             Ver espalda
-           </button>`
-        : '';
-
-    const sizes = p.sizes || [];
-    const currentSize =
-      selectedCardSizes[p.id] && sizes.includes(selectedCardSizes[p.id])
-        ? selectedCardSizes[p.id]
-        : sizes[0] || '';
-    if (currentSize) selectedCardSizes[p.id] = currentSize;
-
-    const sizesHTML = sizes
-      .map((s) => {
-        const active = s === currentSize;
-        return `<button type="button" onclick="selectCardSize('${p.id}', '${escapeHtml(s)}')"
-          class="px-2 py-0.5 rounded border text-[10px] font-mono transition-colors ${
-            active
-              ? 'bg-bone text-obsidian border-bone font-bold'
-              : 'border-steel text-muted hover:border-bone hover:text-bone'
-          }">${escapeHtml(s)}</button>`;
-      })
-      .join('');
-
-    const editBtns = isEditMode
-      ? `<button type="button" onclick="openProductModal('${p.id}')" class="w-full py-2 rounded-lg border border-bone/50 bg-surface hover:bg-bone hover:text-obsidian font-mono text-[11px] font-bold uppercase transition-colors">Editar prenda</button>`
-      : '';
-
-    return `
-      <article id="card-${p.id}" class="group rounded-2xl bg-card border border-steel overflow-hidden flex flex-col transition-all hover:border-bone/50">
-        <div class="relative aspect-[4/5] overflow-hidden flex items-center justify-center" style="background-color:${p.bg || '#18181c'}">
-          ${badgeHTML}
-          ${sideToggleHTML}
-          ${
-            mainSrc
-              ? `<img id="card-img-${p.id}" src="${mainSrc}" alt="${escapeHtml(p.name)}" class="w-full h-full object-${p.fit || 'contain'} img-layer group-hover:scale-105" />`
-              : `<div class="text-center px-4 font-mono text-[11px] text-muted/60">
-                   <div class="text-2xl mb-1 opacity-40">👕</div>
-                   <div>${p.blank ? 'Cuadro vacío' : escapeHtml(p.code)}</div>
-                 </div>`
-          }
-        </div>
-        <div class="p-4 flex-1 flex flex-col gap-2.5">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <span class="font-mono text-[10px] text-muted uppercase">${escapeHtml(p.code || 'SIN SKU')}</span>
-              <h3 class="font-display font-bold text-sm uppercase text-bone leading-tight">${escapeHtml(p.name || 'Sin título')}</h3>
-            </div>
-            <span class="font-mono text-sm font-bold text-bone shrink-0">$${Number(p.price || 0).toLocaleString('es-MX')}</span>
-          </div>
-          ${p.description ? `<p class="text-xs text-muted line-clamp-2">${escapeHtml(p.description)}</p>` : ''}
-          <div class="flex flex-wrap gap-1 mt-auto pt-1">${sizesHTML}</div>
-          <div class="pt-2 flex flex-col gap-2">
-            <button type="button" onclick="orderProductWhatsApp('${p.id}')" class="w-full py-2.5 rounded-lg bg-bone text-obsidian font-mono text-[11px] font-bold uppercase tracking-wider hover:bg-white transition-colors">
-              Pedir por WhatsApp
-            </button>
-            ${editBtns}
-          </div>
-        </div>
-      </article>
-    `;
-  };
-
-  orderProductWhatsApp = function (id) {
-    const p = state.products.find((item) => item.id === id);
-    if (!p) return;
-    const chosenSize = selectedCardSizes[id] || (p.sizes || [])[0] || 'Por confirmar';
-    const text = `Hola ${state.settings.brand}, me interesa esta prenda:\n• Prenda: ${p.name}\n• SKU: ${p.code}\n• Talla elegida: ${chosenSize}\n• Precio: $${p.price} MXN\n¿Tienes disponibilidad?`;
-    openWhatsApp(text);
-  };
-
-  orderProductInstagram = orderProductWhatsApp;
 })();
